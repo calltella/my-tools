@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="description" content="UUID v4・UUID v7をブラウザ内で即座に一括生成。大文字・ハイフンなし・引用符形式の切替やUUID解析（v7タイムスタンプ抽出）にも対応。">
+<title>UUID生成 | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f5fa;
+  --surface:#ffffff;
+  --surface2:#f8f9fd;
+  --ink:#191d36;
+  --muted:#5f6684;
+  --line:#dfe3f2;
+  --accent:#4f46e5;
+  --accent-hover:#4338ca;
+  --accent-soft:#eef2ff;
+  --ok:#0f766e;
+  --err:#c81e1e;
+  --shadow:0 8px 26px rgba(45,42,110,.06);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#111320;
+    --surface:#1a1d2e;
+    --surface2:#151827;
+    --ink:#eef0ff;
+    --muted:#9ea6c9;
+    --line:#2f3552;
+    --accent:#818cf8;
+    --accent-hover:#6366f1;
+    --accent-soft:#252950;
+    --ok:#5eead4;
+    --err:#fca5a5;
+    --shadow:0 8px 26px rgba(0,0,0,.28);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.wrap{width:min(100% - 32px,920px);margin:28px auto 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#4f46e5;color:#fff;font-weight:900;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:-.5px}
+h1{font-size:clamp(1.35rem,3.6vw,1.85rem);line-height:1.25;margin:0 0 3px}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+h2{font-size:1rem;margin:0}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.field label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin-bottom:5px}
+select,input[type="number"],input[type="text"]{
+  width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);color:var(--ink);font:inherit
+}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:8px;
+  padding:4px 10px;min-height:30px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer
+}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.toggles{display:flex;flex-wrap:wrap;gap:14px 20px;margin:12px 0 16px}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:600;cursor:pointer;user-select:none}
+.check input{width:17px;height:17px;accent-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;
+  min-height:42px;padding:9px 16px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:.14s
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+@media(prefers-color-scheme:dark){.btn-primary,.btn-primary:hover{color:#10122a}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status{margin:10px 0 0;min-height:1.4em;font-size:.84rem;color:var(--muted)}
+.status.ok{color:var(--ok);font-weight:600}
+.status.err{color:var(--err);font-weight:600}
+
+.list{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-height:440px;overflow-y:auto;padding-right:2px}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 10px 8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)
+}
+.row code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92rem;overflow-wrap:anywhere;user-select:all}
+.row button{
+  flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:8px;min-height:32px;padding:4px 10px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer
+}
+.row button:hover{border-color:var(--accent);color:var(--accent)}
+
+.inspect-result{
+  margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--surface2);
+  border:1px solid var(--line);font-size:.88rem
+}
+.inspect-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.inspect-item dt{font-size:.75rem;color:var(--muted)}
+.inspect-item dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:800;background:var(--accent-soft);color:var(--accent)}
+.badge.invalid{background:rgba(200,30,30,.12);color:var(--err)}
+.tip{padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.83rem;line-height:1.6}
+footer{text-align:center;margin-top:20px;color:var(--muted);font-size:.8rem}
+@media(max-width:680px){
+  .wrap{margin:18px auto 44px}
+  .controls{grid-template-columns:1fr}
+  .card{padding:15px}
+}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+<main class="wrap">
+  <nav class="home-navigation" aria-label="サイトナビゲーション">
+    <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+  </nav>
+
+  <header>
+    <div class="logo" aria-hidden="true">ID</div>
+    <div>
+      <h1>UUID生成</h1>
+      <p class="sub">UUID v4（ランダム）・v7（時系列順）をブラウザ内で即座に一括生成＆解析</p>
+    </div>
+  </header>
+
+  <section class="card" aria-label="UUID生成設定">
+    <div class="controls">
+      <div class="field">
+        <label for="version">バージョン</label>
+        <select id="version">
+          <option value="v4" selected>UUID v4（ランダム・標準）</option>
+          <option value="v7">UUID v7（タイムスタンプ順 / RFC 9562）</option>
+          <option value="nil">Nil UUID（すべて0）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="count">生成個数（1〜500）</label>
+        <input id="count" type="number" min="1" max="500" value="5">
+        <div class="chips" aria-label="個数プリセット">
+          <button type="button" class="chip" data-count="1">1</button>
+          <button type="button" class="chip active" data-count="5">5</button>
+          <button type="button" class="chip" data-count="10">10</button>
+          <button type="button" class="chip" data-count="25">25</button>
+          <button type="button" class="chip" data-count="50">50</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="wrap">囲み・区切り形式</label>
+        <select id="wrap">
+          <option value="plain" selected>そのまま</option>
+          <option value="braces">{ ... }</option>
+          <option value="double">"..."</option>
+          <option value="single">'...'</option>
+          <option value="json">"...",（JSON/配列用）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggles">
+      <label class="check"><input id="uppercase" type="checkbox">大文字にする（A-F）</label>
+      <label class="check"><input id="noHyphen" type="checkbox">ハイフンなし（32文字）</label>
+    </div>
+
+    <div class="actions">
+      <button id="generateBtn" class="btn btn-primary" type="button">再生成</button>
+      <button id="copyAllBtn" class="btn" type="button">すべてコピー</button>
+      <button id="downloadBtn" class="btn" type="button">.txtで保存</button>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="list" class="list" aria-label="生成されたUUID一覧"></div>
+  </section>
+
+  <section class="card" aria-label="UUID解析チェッカー">
+    <div class="section-head">
+      <h2>UUID解析（バージョン判定・v7日時抽出）</h2>
+      <button id="inspectFirstBtn" class="chip" type="button">生成した先頭を解析</button>
+    </div>
+    <div class="field">
+      <label for="inspectInput">確認したいUUIDを貼り付け</label>
+      <input id="inspectInput" class="mono" type="text" placeholder="例: 0194b1e8-4c1a-7d3e-9a21-5f8b4c3d2e1f" spellcheck="false">
+    </div>
+    <div id="inspectResult" class="inspect-result" hidden></div>
+  </section>
+
+  <div class="tip">
+    🔒 UUIDはブラウザの暗号学的乱数（<code>crypto.getRandomValues</code>）のみで生成します。生成したIDや解析入力が外部に送信されることはありません。<br>
+    💡 データベースの主キーなど時系列ソートしたい用途には <strong>UUID v7</strong>（先頭48ビットにUNIXミリ秒を格納）が便利です。
+  </div>
+
+  <footer>UUID生成 · My Tools</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+  let rawUuids = [];
+  let lastV7Ms = -1;
+  let v7Seq = 0;
+
+  function setStatus(msg, kind = '') {
+    const el = $('status');
+    el.textContent = msg;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function bytesToUuid(b) {
+    return (
+      HEX[b[0]] + HEX[b[1]] + HEX[b[2]] + HEX[b[3]] + '-' +
+      HEX[b[4]] + HEX[b[5]] + '-' +
+      HEX[b[6]] + HEX[b[7]] + '-' +
+      HEX[b[8]] + HEX[b[9]] + '-' +
+      HEX[b[10]] + HEX[b[11]] + HEX[b[12]] + HEX[b[13]] + HEX[b[14]] + HEX[b[15]]
+    );
+  }
+
+  function genV4() {
+    if (typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    return bytesToUuid(b);
+  }
+
+  function genV7() {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+
+    let now = Date.now();
+    if (now <= lastV7Ms) {
+      v7Seq = (v7Seq + 1) & 0x0fff;
+      if (v7Seq === 0) {
+        now = lastV7Ms + 1;
+      } else {
+        now = lastV7Ms;
+      }
+    } else {
+      v7Seq = ((b[6] & 0x0f) << 8) | b[7];
+    }
+    lastV7Ms = now;
+
+    // 48-bit big-endian Unix timestamp in ms
+    const hi = Math.floor(now / 0x10000);
+    const lo = now % 0x10000;
+    b[0] = (hi >>> 24) & 0xff;
+    b[1] = (hi >>> 16) & 0xff;
+    b[2] = (hi >>> 8) & 0xff;
+    b[3] = hi & 0xff;
+    b[4] = (lo >>> 8) & 0xff;
+    b[5] = lo & 0xff;
+
+    // Version 7 (0111) + 12-bit monotonic rand_a
+    b[6] = 0x70 | ((v7Seq >>> 8) & 0x0f);
+    b[7] = v7Seq & 0xff;
+
+    // Variant RFC 4122 / 9562 (10xxxxxx)
+    b[8] = (b[8] & 0x3f) | 0x80;
+
+    return bytesToUuid(b);
+  }
+
+  function formatUuid(uuid, index, total) {
+    let s = uuid;
+    if ($('noHyphen').checked) s = s.replace(/-/g, '');
+    if ($('uppercase').checked) s = s.toUpperCase();
+    const wrap = $('wrap').value;
+    if (wrap === 'braces') return `{${s}}`;
+    if (wrap === 'double') return `"${s}"`;
+    if (wrap === 'single') return `'${s}'`;
+    if (wrap === 'json') return `"${s}"${index < total - 1 ? ',' : ''}`;
+    return s;
+  }
+
+  async function copyText(text, successMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(successMsg, 'ok');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      setStatus(ok ? successMsg : 'コピーに失敗しました。', ok ? 'ok' : 'err');
+    }
+  }
+
+  function renderList() {
+    const list = $('list');
+    const frag = document.createDocumentFragment();
+    rawUuids.forEach((raw, idx) => {
+      const formatted = formatUuid(raw, idx, rawUuids.length);
+      const row = document.createElement('div');
+      row.className = 'row';
+      const code = document.createElement('code');
+      code.textContent = formatted;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'コピー';
+      btn.addEventListener('click', () => copyText(formatted, `コピーしました: ${formatted}`));
+      row.append(code, btn);
+      frag.appendChild(row);
+    });
+    list.replaceChildren(frag);
+  }
+
+  function generate() {
+    const ver = $('version').value;
+    let count = parseInt($('count').value, 10);
+    if (!Number.isFinite(count) || count < 1) count = 1;
+    if (count > 500) count = 500;
+    $('count').value = String(count);
+
+    document.querySelectorAll('[data-count]').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.count) === count);
+    });
+
+    rawUuids = [];
+    for (let i = 0; i < count; i++) {
+      if (ver === 'v7') rawUuids.push(genV7());
+      else if (ver === 'nil') rawUuids.push('00000000-0000-0000-0000-000000000000');
+      else rawUuids.push(genV4());
+    }
+    renderList();
+    setStatus(`${ver.toUpperCase()} を ${count} 件生成しました。`, 'ok');
+  }
+
+  function inspectUuid(inputStr) {
+    const box = $('inspectResult');
+    const trimmed = inputStr.trim().replace(/^[{'"\s]+|[}'",\s]+$/g, '');
+    if (!trimmed) {
+      box.hidden = true;
+      return;
+    }
+
+    const withHyphen = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(trimmed);
+    const compact = /^[0-9a-fA-F]{32}$/.test(trimmed);
+    box.hidden = false;
+
+    if (!withHyphen && !compact) {
+      box.innerHTML = '<span class="badge invalid">無効なUUID形式</span><p style="margin:6px 0 0;color:var(--muted)">36文字（8-4-4-4-12）またはハイフンなし32文字の16進数で入力してください。</p>';
+      return;
+    }
+
+    const hex = trimmed.replace(/-/g, '').toLowerCase();
+    const canonical = `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+    const isNil = /^0{32}$/.test(hex);
+    const isMax = /^f{32}$/.test(hex);
+    const versionNibble = parseInt(hex[12], 16);
+    const variantByte = parseInt(hex.slice(16, 18), 16);
+
+    let variantName = '不明';
+    if (isNil) variantName = 'Nil UUID（特殊）';
+    else if (isMax) variantName = 'Max UUID（特殊）';
+    else if ((variantByte & 0x80) === 0x00) variantName = 'NCS互換 (0xxx)';
+    else if ((variantByte & 0xc0) === 0x80) variantName = 'RFC 4122 / 9562 (10xx)';
+    else if ((variantByte & 0xe0) === 0xc0) variantName = 'Microsoft GUID (110x)';
+    else variantName = '将来予約 (111x)';
+
+    let verLabel = isNil ? 'Nil UUID' : isMax ? 'Max UUID' : `Version ${versionNibble}`;
+    const verDesc = {
+      1: '（タイムスタンプ + MAC）',
+      3: '（名前ベース MD5）',
+      4: '（ランダム）',
+      5: '（名前ベース SHA-1）',
+      6: '（並べ替えタイムスタンプ）',
+      7: '（Unixミリ秒タイムスタンプ順）',
+      8: '（カスタム）',
+    };
+    if (!isNil && !isMax && verDesc[versionNibble]) {
+      verLabel += ' ' + verDesc[versionNibble];
+    }
+
+    const items = [
+      ['標準表記', canonical],
+      ['バージョン', verLabel],
+      ['バリアント', variantName],
+    ];
+
+    if (!isNil && !isMax && versionNibble === 7) {
+      const ms = parseInt(hex.slice(0, 12), 16);
+      const d = new Date(ms);
+      const jst = new Intl.DateTimeFormat('ja-JP', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        fractionalSecondDigits: 3,
+      }).format(d);
+      items.push(['埋め込み日時 (JST)', `${jst} (Asia/Tokyo)`]);
+      items.push(['埋め込み日時 (UTC)', d.toISOString()]);
+      items.push(['UNIXミリ秒', String(ms)]);
+    }
+
+    const dl = document.createElement('dl');
+    dl.className = 'inspect-grid';
+    for (const [k, v] of items) {
+      const div = document.createElement('div');
+      div.className = 'inspect-item';
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.className = 'mono';
+      dd.textContent = v;
+      div.append(dt, dd);
+      dl.appendChild(div);
+    }
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = '有効なUUID';
+    box.replaceChildren(badge, dl);
+  }
+
+  $('generateBtn').addEventListener('click', generate);
+  $('version').addEventListener('change', generate);
+  $('count').addEventListener('change', generate);
+  $('wrap').addEventListener('change', renderList);
+  $('uppercase').addEventListener('change', renderList);
+  $('noHyphen').addEventListener('change', renderList);
+
+  document.querySelectorAll('[data-count]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('count').value = btn.dataset.count;
+      generate();
+    });
+  });
+
+  $('copyAllBtn').addEventListener('click', () => {
+    const all = rawUuids.map((u, i) => formatUuid(u, i, rawUuids.length)).join('\n');
+    copyText(all, `${rawUuids.length}件のUUIDをすべてコピーしました。`);
+  });
+
+  $('downloadBtn').addEventListener('click', () => {
+    const all = rawUuids.map((u, i) => formatUuid(u, i, rawUuids.length)).join('\n') + '\n';
+    const blob = new Blob([all], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `uuids-${$('version').value}-${rawUuids.length}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus('テキストファイルとして保存しました。', 'ok');
+  });
+
+  $('inspectInput').addEventListener('input', (e) => inspectUuid(e.target.value));
+  $('inspectFirstBtn').addEventListener('click', () => {
+    if (rawUuids.length > 0) {
+      $('inspectInput').value = rawUuids[0];
+      inspectUuid(rawUuids[0]);
+    }
+  });
+
+  generate();
+})();
+</script>
+</body>
+</html>

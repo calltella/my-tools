@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0369a1">
+<meta name="description" content="UNIXタイムスタンプ（秒・ミリ秒・マイクロ秒・ナノ秒）と日時（JST・UTC・ISO 8601・ローカル時間）を相互変換する無料ツール。">
+<title>UNIXタイムスタンプ変換 | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f6fa;
+  --surface:#ffffff;
+  --surface2:#f6f9fc;
+  --ink:#122536;
+  --muted:#566d80;
+  --line:#d6e3ee;
+  --accent:#0369a1;
+  --accent-hover:#075985;
+  --accent-soft:#e0f2fe;
+  --ok:#0f766e;
+  --err:#c81e1e;
+  --shadow:0 8px 26px rgba(10,56,92,.06);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1720;
+    --surface:#17232f;
+    --surface2:#121c26;
+    --ink:#eaf3fa;
+    --muted:#9ab3c7;
+    --line:#2b4054;
+    --accent:#38bdf8;
+    --accent-hover:#0ea5e9;
+    --accent-soft:#12334a;
+    --ok:#5eead4;
+    --err:#fca5a5;
+    --shadow:0 8px 26px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.wrap{width:min(100% - 32px,960px);margin:28px auto 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#0369a1;color:#fff}
+h1{font-size:clamp(1.35rem,3.6vw,1.85rem);line-height:1.25;margin:0 0 3px}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.live-card{background:linear-gradient(135deg,var(--accent-soft),var(--surface) 65%)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+h2{font-size:1rem;margin:0}
+
+.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.live-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 13px}
+.live-box .k{font-size:.76rem;color:var(--muted);font-weight:700}
+.live-box .v{font-size:1.15rem;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin-bottom:5px}
+input[type="text"],input[type="number"],select{
+  width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);color:var(--ink);font:inherit
+}
+.input-row{display:flex;gap:8px}
+.input-row input{flex:1;min-width:0}
+.input-row select{width:auto;min-width:130px}
+
+.dt-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dt-parts-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.dt-parts label,.dt-parts-4 label{font-size:.74rem;margin-bottom:3px}
+.dt-parts input,.dt-parts-4 input{padding:7px 8px;min-height:38px;text-align:center}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:8px;
+  padding:4px 10px;min-height:30px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer
+}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;
+  min-height:38px;padding:7px 13px;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+@media(prefers-color-scheme:dark){.btn-primary,.btn-primary:hover{color:#082032}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.result-table{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.res-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)
+}
+.res-main{min-width:0;flex:1}
+.res-k{font-size:.74rem;color:var(--muted);font-weight:700}
+.res-v{font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
+.copy-btn{
+  flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:8px;min-height:30px;padding:4px 9px;font:inherit;font-size:.75rem;font-weight:700;cursor:pointer
+}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.err-box{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(200,30,30,.1);color:var(--err);font-size:.85rem;font-weight:600}
+.status{margin:8px 0 0;min-height:1.4em;font-size:.84rem;color:var(--ok);font-weight:600}
+.tip{padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.83rem;line-height:1.6}
+footer{text-align:center;margin-top:20px;color:var(--muted);font-size:.8rem}
+
+@media(max-width:820px){
+  .grid-2{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .wrap{margin:18px auto 44px}
+  .card{padding:15px}
+  .input-row{flex-direction:column}
+  .input-row select{width:100%}
+}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+<main class="wrap">
+  <nav class="home-navigation" aria-label="サイトナビゲーション">
+    <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+  </nav>
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+      </svg>
+    </div>
+    <div>
+      <h1>UNIXタイムスタンプ変換</h1>
+      <p class="sub">エポック秒・ミリ秒と日時（JST / UTC / ISO 8601）を相互変換</p>
+    </div>
+  </header>
+
+  <section class="card live-card" aria-label="現在のUNIXタイムスタンプ">
+    <div class="section-head">
+      <h2>現在の時刻（ライブ）</h2>
+      <div class="chips" style="margin:0">
+        <button id="toggleLiveBtn" class="btn" type="button">一時停止</button>
+        <button id="copyNowSecBtn" class="btn btn-primary" type="button">秒をコピー</button>
+        <button id="copyNowMsBtn" class="btn" type="button">ミリ秒をコピー</button>
+        <button id="useNowBtn" class="btn" type="button">変換欄へセット</button>
+      </div>
+    </div>
+    <div class="live-grid">
+      <div class="live-box">
+        <div class="k">UNIXタイムスタンプ（秒）</div>
+        <div id="liveSec" class="v mono">—</div>
+      </div>
+      <div class="live-box">
+        <div class="k">UNIXタイムスタンプ（ミリ秒）</div>
+        <div id="liveMs" class="v mono">—</div>
+      </div>
+      <div class="live-box">
+        <div class="k">現在日時（JST / Asia/Tokyo）</div>
+        <div id="liveJst" class="v mono" style="font-size:1rem">—</div>
+      </div>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="grid-2">
+    <!-- Timestamp -> Date -->
+    <section class="card" aria-label="タイムスタンプから日時へ変換">
+      <div class="section-head">
+        <h2>タイムスタンプ → 日時</h2>
+        <span id="detectedUnit" class="badge">自動判定</span>
+      </div>
+      <div class="field">
+        <label for="tsInput">UNIXタイムスタンプ</label>
+        <div class="input-row">
+          <input id="tsInput" class="mono" type="text" inputmode="numeric" placeholder="例: 1767000000 または 1767000000000" spellcheck="false">
+          <select id="tsUnit" aria-label="入力単位">
+            <option value="auto" selected>自動判定</option>
+            <option value="s">秒 (10桁)</option>
+            <option value="ms">ミリ秒 (13桁)</option>
+            <option value="us">マイクロ秒 (16桁)</option>
+            <option value="ns">ナノ秒 (19桁)</option>
+          </select>
+        </div>
+        <div class="chips" aria-label="時刻の微調整">
+          <button type="button" class="chip" data-shift="-86400">-1日</button>
+          <button type="button" class="chip" data-shift="-3600">-1時間</button>
+          <button type="button" class="chip" data-shift="3600">+1時間</button>
+          <button type="button" class="chip" data-shift="86400">+1日</button>
+          <button type="button" class="chip" data-shift="604800">+7日</button>
+          <button type="button" class="chip" id="tsNowBtn">現在</button>
+          <button type="button" class="chip" id="tsZeroBtn">0 (1970)</button>
+        </div>
+      </div>
+      <div id="tsError" class="err-box" hidden></div>
+      <div id="tsResults" class="result-table"></div>
+    </section>
+
+    <!-- Date -> Timestamp -->
+    <section class="card" aria-label="日時からタイムスタンプへ変換">
+      <div class="section-head">
+        <h2>日時 → タイムスタンプ</h2>
+      </div>
+      <div class="field">
+        <label for="dtTz">基準タイムゾーン</label>
+        <select id="dtTz">
+          <option value="Asia/Tokyo" selected>Asia/Tokyo（日本標準時 / JST, UTC+9）</option>
+          <option value="UTC">UTC（協定世界時）</option>
+          <option value="local" id="localTzOption">ブラウザのローカル時間</option>
+          <option value="America/Los_Angeles">America/Los_Angeles（米国太平洋）</option>
+          <option value="America/New_York">America/New_York（米国東部）</option>
+          <option value="Europe/London">Europe/London（英国）</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="dt-parts">
+          <div><label for="dtYear">年</label><input id="dtYear" type="number" min="1900" max="9999"></div>
+          <div><label for="dtMonth">月</label><input id="dtMonth" type="number" min="1" max="12"></div>
+          <div><label for="dtDay">日</label><input id="dtDay" type="number" min="1" max="31"></div>
+        </div>
+        <div class="dt-parts-4">
+          <div><label for="dtHour">時</label><input id="dtHour" type="number" min="0" max="23"></div>
+          <div><label for="dtMin">分</label><input id="dtMin" type="number" min="0" max="59"></div>
+          <div><label for="dtSec">秒</label><input id="dtSec" type="number" min="0" max="59"></div>
+          <div><label for="dtMs">ミリ秒</label><input id="dtMs" type="number" min="0" max="999"></div>
+        </div>
+        <div class="chips" aria-label="日時プリセット">
+          <button type="button" class="chip" id="dtNowBtn">現在時刻</button>
+          <button type="button" class="chip" id="dtTodayStartBtn">今日の 00:00</button>
+          <button type="button" class="chip" id="dtTomorrowBtn">明日の 00:00</button>
+          <button type="button" class="chip" id="dtMonthStartBtn">今月1日 00:00</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="dtFreeText">または日時文字列を貼り付け（ISO 8601 / YYYY-MM-DD HH:mm:ss）</label>
+        <input id="dtFreeText" class="mono" type="text" placeholder="例: 2026-12-29T19:00:00+09:00" spellcheck="false">
+      </div>
+      <div id="dtError" class="err-box" hidden></div>
+      <div id="dtResults" class="result-table"></div>
+    </section>
+  </div>
+
+  <div class="tip">
+    🔒 タイムスタンプ変換はすべてブラウザ内で行います。自動判定では桁数に応じて 11桁以下を「秒」、12〜14桁を「ミリ秒」、15〜17桁を「マイクロ秒」、18桁以上を「ナノ秒」として解釈します。
+  </div>
+
+  <footer>UNIXタイムスタンプ変換 · My Tools</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  $('localTzOption').textContent = `ローカル時間（${localTz}）`;
+
+  let liveRunning = true;
+  let lastNowMs = Date.now();
+  let currentTsMs = Date.now();
+
+  const DOW_JA = ['日', '月', '火', '水', '木', '金', '土'];
+
+  function setStatus(msg) {
+    $('status').textContent = msg;
+    if (msg) {
+      clearTimeout(setStatus._t);
+      setStatus._t = setTimeout(() => { $('status').textContent = ''; }, 3000);
+    }
+  }
+
+  async function copyText(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(`${label}をコピーしました: ${text}`);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      setStatus(`${label}をコピーしました: ${text}`);
+    }
+  }
+
+  function getPartsInTz(date, timeZone) {
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      weekday: 'short', hourCycle: 'h23',
+    });
+    const out = {};
+    for (const p of fmt.formatToParts(date)) {
+      if (p.type !== 'literal') out[p.type] = p.value;
+    }
+    const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const h = Number(out.hour);
+    return {
+      year: Number(out.year),
+      month: Number(out.month),
+      day: Number(out.day),
+      hour: h === 24 ? 0 : h,
+      minute: Number(out.minute),
+      second: Number(out.second),
+      ms: ((date.getTime() % 1000) + 1000) % 1000,
+      dow: wdMap[out.weekday],
+    };
+  }
+
+  function pad(n, len = 2) {
+    return String(n).padStart(len, '0');
+  }
+
+  function formatDateTz(date, timeZone, includeMs) {
+    const p = getPartsInTz(date, timeZone);
+    const base = `${p.year}-${pad(p.month)}-${pad(p.day)} (${DOW_JA[p.dow]}) ${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`;
+    return includeMs ? `${base}.${pad(p.ms, 3)}` : base;
+  }
+
+  function formatIsoJst(date) {
+    const p = getPartsInTz(date, 'Asia/Tokyo');
+    const msPart = p.ms ? `.${pad(p.ms, 3)}` : '';
+    return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}${msPart}+09:00`;
+  }
+
+  function formatRelative(ms) {
+    const diffSec = Math.round((ms - Date.now()) / 1000);
+    const abs = Math.abs(diffSec);
+    if (abs < 3) return 'たった今';
+    const suffix = diffSec >= 0 ? '後' : '前';
+    if (abs < 60) return `${abs}秒${suffix}`;
+    if (abs < 3600) {
+      const m = Math.floor(abs / 60);
+      const s = abs % 60;
+      return s ? `${m}分${s}秒${suffix}` : `${m}分${suffix}`;
+    }
+    if (abs < 86400) {
+      const h = Math.floor(abs / 3600);
+      const m = Math.floor((abs % 3600) / 60);
+      return m ? `${h}時間${m}分${suffix}` : `${h}時間${suffix}`;
+    }
+    if (abs < 86400 * 365) {
+      const d = Math.floor(abs / 86400);
+      const h = Math.floor((abs % 86400) / 3600);
+      return h ? `${d}日${h}時間${suffix}` : `${d}日${suffix}`;
+    }
+    const y = (abs / (86400 * 365.2425)).toFixed(1);
+    return `約${y}年${suffix}`;
+  }
+
+  function zonedWallToDate(y, m, d, H, M, S, ms, timeZone) {
+    const targetUtcMs = Date.UTC(y, m - 1, d, H, M, S);
+    let guess = new Date(targetUtcMs);
+    for (let i = 0; i < 3; i++) {
+      const p = getPartsInTz(guess, timeZone);
+      const actualUtcMs = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+      const diff = targetUtcMs - actualUtcMs;
+      if (diff === 0) break;
+      guess = new Date(guess.getTime() + diff);
+    }
+    return new Date(guess.getTime() + (ms || 0));
+  }
+
+  function renderRows(container, rows) {
+    const frag = document.createDocumentFragment();
+    for (const [k, v, isMono] of rows) {
+      const row = document.createElement('div');
+      row.className = 'res-row';
+      const main = document.createElement('div');
+      main.className = 'res-main';
+      const kEl = document.createElement('div');
+      kEl.className = 'res-k';
+      kEl.textContent = k;
+      const vEl = document.createElement('div');
+      vEl.className = 'res-v' + (isMono ? ' mono' : '');
+      vEl.textContent = v;
+      main.append(kEl, vEl);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy-btn';
+      btn.textContent = 'コピー';
+      btn.addEventListener('click', () => copyText(v, k));
+
+      row.append(main, btn);
+      frag.appendChild(row);
+    }
+    container.replaceChildren(frag);
+  }
+
+  function convertFromTimestamp() {
+    const raw = $('tsInput').value.trim().replace(/[_,]/g, '');
+    const unitMode = $('tsUnit').value;
+    const errEl = $('tsError');
+    const resEl = $('tsResults');
+
+    if (!raw) {
+      errEl.hidden = true;
+      resEl.replaceChildren();
+      $('detectedUnit').textContent = '未入力';
+      return;
+    }
+
+    if (!/^-?\d+(\.\d+)?$/.test(raw)) {
+      errEl.hidden = false;
+      errEl.textContent = '数値（整数または小数）で入力してください。';
+      resEl.replaceChildren();
+      return;
+    }
+
+    const num = Number(raw);
+    if (!Number.isFinite(num)) {
+      errEl.hidden = false;
+      errEl.textContent = '数値が大きすぎます。';
+      resEl.replaceChildren();
+      return;
+    }
+
+    let unit = unitMode;
+    if (unit === 'auto') {
+      const intDigits = raw.replace(/^-/, '').split('.')[0].length;
+      if (intDigits <= 11) unit = 's';
+      else if (intDigits <= 14) unit = 'ms';
+      else if (intDigits <= 17) unit = 'us';
+      else unit = 'ns';
+    }
+
+    const unitLabel = { s: '秒', ms: 'ミリ秒', us: 'マイクロ秒', ns: 'ナノ秒' }[unit];
+    $('detectedUnit').textContent = unitMode === 'auto' ? `自動判定: ${unitLabel}` : `指定: ${unitLabel}`;
+
+    let ms;
+    if (unit === 's') ms = Math.round(num * 1000);
+    else if (unit === 'ms') ms = Math.round(num);
+    else if (unit === 'us') ms = Math.round(num / 1000);
+    else ms = Math.round(num / 1e6);
+
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) {
+      errEl.hidden = false;
+      errEl.textContent = '日時の表現範囲外（±約27万年以内）です。';
+      resEl.replaceChildren();
+      return;
+    }
+
+    errEl.hidden = true;
+    currentTsMs = ms;
+    const hasMs = ((ms % 1000) + 1000) % 1000 !== 0;
+
+    const rows = [
+      ['日本時間 (Asia/Tokyo / JST)', formatDateTz(d, 'Asia/Tokyo', hasMs), true],
+      [`ローカル時間 (${localTz})`, formatDateTz(d, localTz, hasMs), true],
+      ['UTC（協定世界時）', formatDateTz(d, 'UTC', hasMs), true],
+      ['ISO 8601 (JST +09:00)', formatIsoJst(d), true],
+      ['ISO 8601 (UTC)', d.toISOString(), true],
+      ['相対時間（現在との差）', formatRelative(ms), false],
+      ['UNIX秒', String(Math.floor(ms / 1000)), true],
+      ['UNIXミリ秒', String(ms), true],
+    ];
+    renderRows(resEl, rows);
+  }
+
+  function getSelectedTz() {
+    const v = $('dtTz').value;
+    return v === 'local' ? localTz : v;
+  }
+
+  function setDateInputsFromDate(date) {
+    const tz = getSelectedTz();
+    const p = getPartsInTz(date, tz);
+    $('dtYear').value = String(p.year);
+    $('dtMonth').value = String(p.month);
+    $('dtDay').value = String(p.day);
+    $('dtHour').value = String(p.hour);
+    $('dtMin').value = String(p.minute);
+    $('dtSec').value = String(p.second);
+    $('dtMs').value = String(p.ms);
+  }
+
+  function convertFromDateFields() {
+    const errEl = $('dtError');
+    const resEl = $('dtResults');
+    const y = parseInt($('dtYear').value, 10);
+    const m = parseInt($('dtMonth').value, 10);
+    const d = parseInt($('dtDay').value, 10);
+    const H = parseInt($('dtHour').value || '0', 10);
+    const M = parseInt($('dtMin').value || '0', 10);
+    const S = parseInt($('dtSec').value || '0', 10);
+    const ms = parseInt($('dtMs').value || '0', 10);
+
+    if (![y, m, d, H, M, S, ms].every(Number.isFinite)) {
+      errEl.hidden = false;
+      errEl.textContent = '年・月・日・時刻を数値で入力してください。';
+      resEl.replaceChildren();
+      return;
+    }
+    if (m < 1 || m > 12 || d < 1 || d > 31 || H < 0 || H > 23 || M < 0 || M > 59 || S < 0 || S > 59 || ms < 0 || ms > 999) {
+      errEl.hidden = false;
+      errEl.textContent = '日時の値が範囲外です。';
+      resEl.replaceChildren();
+      return;
+    }
+
+    const tz = getSelectedTz();
+    const date = zonedWallToDate(y, m, d, H, M, S, ms, tz);
+    if (Number.isNaN(date.getTime())) {
+      errEl.hidden = false;
+      errEl.textContent = '有効な日時に変換できませんでした。';
+      resEl.replaceChildren();
+      return;
+    }
+
+    errEl.hidden = true;
+    const epochMs = date.getTime();
+    const epochSec = Math.floor(epochMs / 1000);
+    const rows = [
+      ['UNIXタイムスタンプ（秒）', String(epochSec), true],
+      ['UNIXタイムスタンプ（ミリ秒）', String(epochMs), true],
+      ['ISO 8601 (UTC)', date.toISOString(), true],
+      ['ISO 8601 (JST +09:00)', formatIsoJst(date), true],
+      ['日本時間 (JST)', formatDateTz(date, 'Asia/Tokyo', ms !== 0), true],
+    ];
+    renderRows(resEl, rows);
+  }
+
+  function parseFreeTextDate(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    // Try native Date.parse for ISO strings with timezone; otherwise interpret in selected TZ
+    const hasZone = /([Zz]|[+-]\d{2}:?\d{2}|GMT|UTC)$/.test(trimmed);
+    if (hasZone) {
+      const d = new Date(trimmed);
+      if (!Number.isNaN(d.getTime())) {
+        setDateInputsFromDate(d);
+        convertFromDateFields();
+        return;
+      }
+    }
+    const m = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?)?$/);
+    if (m) {
+      $('dtYear').value = m[1];
+      $('dtMonth').value = String(Number(m[2]));
+      $('dtDay').value = String(Number(m[3]));
+      $('dtHour').value = String(Number(m[4] || 0));
+      $('dtMin').value = String(Number(m[5] || 0));
+      $('dtSec').value = String(Number(m[6] || 0));
+      $('dtMs').value = String(Number((m[7] || '0').padEnd(3, '0')));
+      convertFromDateFields();
+    }
+  }
+
+  function tickLive() {
+    if (!liveRunning) return;
+    const now = new Date();
+    lastNowMs = now.getTime();
+    $('liveSec').textContent = String(Math.floor(lastNowMs / 1000));
+    $('liveMs').textContent = String(lastNowMs);
+    $('liveJst').textContent = formatDateTz(now, 'Asia/Tokyo', false);
+  }
+
+  $('toggleLiveBtn').addEventListener('click', () => {
+    liveRunning = !liveRunning;
+    $('toggleLiveBtn').textContent = liveRunning ? '一時停止' : '再開';
+    if (liveRunning) tickLive();
+  });
+
+  $('copyNowSecBtn').addEventListener('click', () => copyText(String(Math.floor(lastNowMs / 1000)), '現在のUNIX秒'));
+  $('copyNowMsBtn').addEventListener('click', () => copyText(String(lastNowMs), '現在のUNIXミリ秒'));
+  $('useNowBtn').addEventListener('click', () => {
+    $('tsUnit').value = 'auto';
+    $('tsInput').value = String(Math.floor(lastNowMs / 1000));
+    convertFromTimestamp();
+    setDateInputsFromDate(new Date(lastNowMs));
+    convertFromDateFields();
+  });
+
+  $('tsInput').addEventListener('input', convertFromTimestamp);
+  $('tsUnit').addEventListener('change', convertFromTimestamp);
+
+  document.querySelectorAll('[data-shift]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const deltaSec = Number(btn.dataset.shift);
+      const nextMs = currentTsMs + deltaSec * 1000;
+      const unit = $('tsUnit').value;
+      $('tsInput').value = unit === 'ms' ? String(nextMs) : String(Math.floor(nextMs / 1000));
+      if (unit !== 'ms') $('tsUnit').value = 'auto';
+      convertFromTimestamp();
+    });
+  });
+
+  $('tsNowBtn').addEventListener('click', () => {
+    $('tsUnit').value = 'auto';
+    $('tsInput').value = String(Math.floor(Date.now() / 1000));
+    convertFromTimestamp();
+  });
+  $('tsZeroBtn').addEventListener('click', () => {
+    $('tsUnit').value = 's';
+    $('tsInput').value = '0';
+    convertFromTimestamp();
+  });
+
+  ['dtTz', 'dtYear', 'dtMonth', 'dtDay', 'dtHour', 'dtMin', 'dtSec', 'dtMs'].forEach((id) => {
+    $(id).addEventListener('input', convertFromDateFields);
+    $(id).addEventListener('change', convertFromDateFields);
+  });
+
+  $('dtFreeText').addEventListener('input', (e) => parseFreeTextDate(e.target.value));
+
+  $('dtNowBtn').addEventListener('click', () => {
+    setDateInputsFromDate(new Date());
+    convertFromDateFields();
+  });
+  $('dtTodayStartBtn').addEventListener('click', () => {
+    setDateInputsFromDate(new Date());
+    $('dtHour').value = '0'; $('dtMin').value = '0'; $('dtSec').value = '0'; $('dtMs').value = '0';
+    convertFromDateFields();
+  });
+  $('dtTomorrowBtn').addEventListener('click', () => {
+    setDateInputsFromDate(new Date(Date.now() + 86400000));
+    $('dtHour').value = '0'; $('dtMin').value = '0'; $('dtSec').value = '0'; $('dtMs').value = '0';
+    convertFromDateFields();
+  });
+  $('dtMonthStartBtn').addEventListener('click', () => {
+    setDateInputsFromDate(new Date());
+    $('dtDay').value = '1'; $('dtHour').value = '0'; $('dtMin').value = '0'; $('dtSec').value = '0'; $('dtMs').value = '0';
+    convertFromDateFields();
+  });
+
+  // Init
+  const initNow = new Date();
+  $('tsInput').value = String(Math.floor(initNow.getTime() / 1000));
+  convertFromTimestamp();
+  setDateInputsFromDate(initNow);
+  convertFromDateFields();
+  tickLive();
+  setInterval(tickLive, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e7490">
+<meta name="description" content="URL・テキスト・Wi-Fi・メールからQRコードをブラウザ内で即座に作成し、PNGやSVGで保存できる無料ツール。">
+<title>QRコード作成 | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f6f7;
+  --surface:#ffffff;
+  --surface2:#f7fafb;
+  --ink:#142b2f;
+  --muted:#5c747a;
+  --accent:#0e7490;
+  --accent-soft:#e0f4f9;
+  --line:#d5e4e8;
+  --warn-bg:#fff7ed;
+  --warn-ink:#9a3412;
+  --warn-line:#fed7aa;
+  --danger:#b91c1c;
+  --shadow:0 8px 28px rgba(14,74,90,.06);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f191c;
+    --surface:#18262b;
+    --surface2:#132024;
+    --ink:#eaf5f8;
+    --muted:#9db8bf;
+    --accent:#38bdf8;
+    --accent-soft:#153644;
+    --line:#2e464f;
+    --warn-bg:#332011;
+    --warn-ink:#fdba74;
+    --warn-line:#7c2d12;
+    --danger:#fca5a5;
+    --shadow:0 8px 28px rgba(0,0,0,.22);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.wrap{width:min(100% - 32px,960px);margin:28px auto 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#0e7490;color:#fff}
+h1{font-size:clamp(1.35rem,3.6vw,1.85rem);line-height:1.25;margin:0 0 3px}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.tab{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;padding:6px 10px;transition:.15s}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel[hidden]{display:none}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.label-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+label{font-size:.86rem;font-weight:700;display:block}
+.meta{font-size:.78rem;color:var(--muted)}
+textarea,input[type="text"],input[type="password"],input[type="email"],select{
+  width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);
+  padding:10px 12px;font:inherit;line-height:1.5
+}
+textarea{min-height:108px;resize:vertical}
+.pw-wrap{display:flex;gap:8px}
+.pw-wrap input{flex:1;min-width:0}
+.inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;min-height:32px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.check{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;cursor:pointer;user-select:none}
+.check input{width:17px;height:17px;accent-color:var(--accent)}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.section-title{font-size:.92rem;font-weight:800;margin:0 0 12px}
+.options-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.color-box{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:6px 10px}
+.color-box input[type="color"]{width:30px;height:30px;border:0;background:transparent;padding:0;cursor:pointer;flex:none}
+.color-box span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;color:var(--muted);text-transform:uppercase}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.preset{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.preset:hover{border-color:var(--accent)}
+.swatch{width:12px;height:12px;border-radius:50%;border:1px solid rgba(128,128,128,.4);display:inline-block}
+.preview-card{position:sticky;top:20px;text-align:center}
+.stage{display:grid;place-items:center;min-height:280px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);margin-bottom:14px}
+.stage canvas{display:block;max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.placeholder{color:var(--muted);font-size:.9rem;padding:20px 10px}
+.placeholder strong{display:block;color:var(--ink);margin-bottom:4px;font-size:1rem}
+.qr-meta{font-size:.8rem;color:var(--muted);margin:0 0 12px;min-height:1.4em}
+.warn{display:none;text-align:left;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);font-size:.82rem;line-height:1.5}
+.warn.on{display:block}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .wide{grid-column:1 / -1}
+.btn{border:0;border-radius:10px;min-height:44px;padding:10px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:.15s}
+.btn-primary{background:var(--accent);color:#fff}
+@media(prefers-color-scheme:dark){.btn-primary{color:#08202c}}
+.btn-secondary{background:var(--accent-soft);color:var(--ink);border:1px solid var(--line)}
+.btn:hover:not(:disabled){filter:brightness(.95)}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+.status{min-height:1.5em;margin:10px 0 0;font-size:.84rem;color:var(--muted)}
+.status.success{color:var(--accent)}
+.status.error{color:var(--danger)}
+.tip{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.83rem;text-align:left;line-height:1.6}
+.tip a{color:var(--accent);font-weight:700}
+footer{text-align:center;margin-top:24px;color:var(--muted);font-size:.8rem}
+@media(max-width:780px){
+  .wrap{margin:18px auto 44px}
+  .layout{grid-template-columns:1fr}
+  .preview-card{position:static}
+  .options-grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .card{padding:15px}
+  .color-row,.actions{grid-template-columns:1fr}
+}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+<main class="wrap">
+  <nav class="home-navigation" aria-label="サイトナビゲーション">
+    <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+  </nav>
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor">
+        <path fill-rule="evenodd" d="M2 2h12v12H2zm3.5 3.5v5h5v-5zM18 2h12v12H18zm3.5 3.5v5h5v-5zM2 18h12v12H2zm3.5 3.5v5h5v-5z"/>
+        <path d="M22.5 18h3v4.5H30v3h-4.5V30h-3v-4.5H18v-3h4.5z"/>
+      </svg>
+    </div>
+    <div>
+      <h1>QRコード作成</h1>
+      <p class="sub">URL・テキスト・Wi-Fi・メールからQRコードを即座に生成</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-label="入力とカスタマイズ">
+      <div class="tabs" role="tablist" aria-label="作成モード">
+        <button class="tab" type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text" data-mode="text">URL / テキスト</button>
+        <button class="tab" type="button" role="tab" id="tab-wifi" aria-selected="false" aria-controls="panel-wifi" data-mode="wifi">Wi-Fi</button>
+        <button class="tab" type="button" role="tab" id="tab-mail" aria-selected="false" aria-controls="panel-mail" data-mode="mail">メール</button>
+      </div>
+
+      <div id="panel-text" class="panel" role="tabpanel" aria-labelledby="tab-text">
+        <div class="field">
+          <div class="label-row">
+            <label for="text-input">URL または テキスト</label>
+            <span id="text-counter" class="meta">0文字 / 0 bytes</span>
+          </div>
+          <textarea id="text-input" placeholder="https://example.com やメッセージを入力" spellcheck="false"></textarea>
+          <div class="inline-actions">
+            <button type="button" class="chip" id="insert-https">https:// を挿入</button>
+            <button type="button" class="chip" id="clear-text">クリア</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-wifi" class="panel" role="tabpanel" aria-labelledby="tab-wifi" hidden>
+        <div class="field">
+          <label for="wifi-ssid">ネットワーク名（SSID）</label>
+          <input id="wifi-ssid" type="text" placeholder="例: MyHomeWiFi" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="wifi-enc">暗号化方式</label>
+          <select id="wifi-enc">
+            <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">暗号化なし</option>
+          </select>
+        </div>
+        <div class="field" id="wifi-pw-field">
+          <label for="wifi-pass">パスワード</label>
+          <div class="pw-wrap">
+            <input id="wifi-pass" type="password" placeholder="Wi-Fiパスワード" autocomplete="off" spellcheck="false">
+            <button type="button" class="chip" id="toggle-wifi-pass" aria-pressed="false">表示</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input id="wifi-hidden" type="checkbox">
+            <span>ステルスSSID（非公開ネットワーク）</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="panel-mail" class="panel" role="tabpanel" aria-labelledby="tab-mail" hidden>
+        <div class="field">
+          <label for="mail-to">宛先メールアドレス</label>
+          <input id="mail-to" type="email" placeholder="example@example.com" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="mail-subject">件名（任意）</label>
+          <input id="mail-subject" type="text" placeholder="お問い合わせ">
+        </div>
+        <div class="field">
+          <label for="mail-body">本文（任意）</label>
+          <textarea id="mail-body" placeholder="メッセージ本文を入力" style="min-height:80px"></textarea>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <h2 class="section-title">デザイン・出力設定</h2>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="opt-size">出力サイズ</label>
+          <select id="opt-size">
+            <option value="240">240 × 240 px</option>
+            <option value="360" selected>360 × 360 px</option>
+            <option value="512">512 × 512 px</option>
+            <option value="1024">1024 × 1024 px</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="opt-ec">誤り訂正レベル</label>
+          <select id="opt-ec">
+            <option value="L">L（約7%復元）</option>
+            <option value="M" selected>M（約15%・推奨）</option>
+            <option value="Q">Q（約25%復元）</option>
+            <option value="H">H（約30%復元）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="opt-margin">余白</label>
+          <select id="opt-margin">
+            <option value="0">なし (0)</option>
+            <option value="2">狭め (2)</option>
+            <option value="4" selected>標準 (4)</option>
+            <option value="6">広め (6)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="field">
+          <label for="opt-fg">前景色（ドット）</label>
+          <div class="color-box">
+            <input id="opt-fg" type="color" value="#000000">
+            <span id="fg-hex">#000000</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="opt-bg">背景色</label>
+          <div class="color-box">
+            <input id="opt-bg" type="color" value="#ffffff">
+            <span id="bg-hex">#FFFFFF</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets" aria-label="配色プリセット">
+        <button type="button" class="preset" data-fg="#000000" data-bg="#ffffff"><span class="swatch" style="background:#000000"></span>標準（黒×白）</button>
+        <button type="button" class="preset" data-fg="#0f766e" data-bg="#ffffff"><span class="swatch" style="background:#0f766e"></span>ティール</button>
+        <button type="button" class="preset" data-fg="#1e3a8a" data-bg="#ffffff"><span class="swatch" style="background:#1e3a8a"></span>ネイビー</button>
+        <button type="button" class="preset" data-fg="#18181b" data-bg="#fef9c3"><span class="swatch" style="background:#fef9c3"></span>クリーム背景</button>
+      </div>
+    </section>
+
+    <section class="card preview-card" aria-label="QRコードプレビュー">
+      <div class="stage">
+        <canvas id="qr-canvas" hidden aria-label="生成されたQRコード"></canvas>
+        <div id="placeholder" class="placeholder">
+          <strong>QRコードプレビュー</strong>
+          左の欄にURLやテキストを入力すると<br>ここにQRコードが表示されます。
+        </div>
+      </div>
+
+      <p id="qr-meta" class="qr-meta"></p>
+      <div id="contrast-warn" class="warn" role="alert">
+        ⚠️ 前景色と背景色のコントラストが低いか、背景よりドットが明るいため、カメラで読み取りにくくなる可能性があります。濃いドット×明るい背景をおすすめします。
+      </div>
+
+      <div class="actions">
+        <button id="dl-png" class="btn btn-primary" type="button" disabled>PNGで保存</button>
+        <button id="dl-svg" class="btn btn-secondary" type="button" disabled>SVGで保存</button>
+        <button id="copy-img" class="btn btn-secondary wide" type="button" disabled>画像をコピー</button>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="tip">
+        🔒 QRコードの作成はブラウザ内で行います。入力した内容は外部に送信しません。<br>
+        作成した画像の読み取り確認は <a href="../qr-code-reader/">QRリンクリーダー</a> で試せます。
+      </div>
+    </section>
+  </div>
+
+  <footer>QRコード作成 · My Tools</footer>
+</main>
+
+<script src="./qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const tabs = [...document.querySelectorAll('.tab')];
+  const panels = {
+    text: $('panel-text'),
+    wifi: $('panel-wifi'),
+    mail: $('panel-mail'),
+  };
+
+  let mode = 'text';
+  let currentQr = null;
+
+  function setStatus(message, type = '') {
+    const el = $('status');
+    el.textContent = message;
+    el.className = 'status' + (type ? ' ' + type : '');
+  }
+
+  function escapeWifi(str) {
+    return str.replace(/([\\;,:"])/g, '\\$1');
+  }
+
+  function buildPayload() {
+    if (mode === 'text') {
+      return $('text-input').value;
+    }
+    if (mode === 'wifi') {
+      const ssid = $('wifi-ssid').value;
+      if (!ssid) return '';
+      const enc = $('wifi-enc').value;
+      const pass = enc === 'nopass' ? '' : $('wifi-pass').value;
+      const hidden = $('wifi-hidden').checked ? 'true' : 'false';
+      return `WIFI:T:${enc};S:${escapeWifi(ssid)};P:${escapeWifi(pass)};H:${hidden};;`;
+    }
+    if (mode === 'mail') {
+      const to = $('mail-to').value.trim();
+      if (!to) return '';
+      const params = new URLSearchParams();
+      const subject = $('mail-subject').value;
+      const body = $('mail-body').value;
+      if (subject) params.set('subject', subject);
+      if (body) params.set('body', body);
+      const query = params.toString().replace(/\+/g, '%20');
+      return query ? `mailto:${to}?${query}` : `mailto:${to}`;
+    }
+    return '';
+  }
+
+  function hexToLuminance(hex) {
+    const clean = hex.replace('#', '');
+    const rgb = [0, 2, 4].map((i) => {
+      const v = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function updateContrastWarning(fg, bg) {
+    const lFg = hexToLuminance(fg);
+    const lBg = hexToLuminance(bg);
+    const ratio = (Math.max(lFg, lBg) + 0.05) / (Math.min(lFg, lBg) + 0.05);
+    const lowContrast = ratio < 3.0 || lFg > lBg;
+    $('contrast-warn').classList.toggle('on', lowContrast);
+  }
+
+  function getOptions() {
+    return {
+      size: Number($('opt-size').value) || 360,
+      ec: $('opt-ec').value || 'M',
+      margin: Number($('opt-margin').value),
+      fg: $('opt-fg').value || '#000000',
+      bg: $('opt-bg').value || '#ffffff',
+    };
+  }
+
+  function setActionsEnabled(enabled) {
+    $('dl-png').disabled = !enabled;
+    $('dl-svg').disabled = !enabled;
+    $('copy-img').disabled = !enabled;
+  }
+
+  function render() {
+    const textVal = $('text-input').value;
+    const textBytes = new TextEncoder().encode(textVal).length;
+    $('text-counter').textContent = `${textVal.length}文字 / ${textBytes} bytes`;
+
+    const opts = getOptions();
+    $('fg-hex').textContent = opts.fg.toUpperCase();
+    $('bg-hex').textContent = opts.bg.toUpperCase();
+    updateContrastWarning(opts.fg, opts.bg);
+
+    const payload = buildPayload();
+    const canvas = $('qr-canvas');
+    const placeholder = $('placeholder');
+
+    if (!payload) {
+      currentQr = null;
+      canvas.hidden = true;
+      placeholder.hidden = false;
+      $('qr-meta').textContent = '';
+      setActionsEnabled(false);
+      setStatus('');
+      return;
+    }
+
+    try {
+      const qr = window.QRCodeGen.encode(payload, opts.ec);
+      currentQr = qr;
+      const previewSize = Math.min(opts.size, 360);
+      window.QRCodeGen.drawToCanvas(qr, canvas, {
+        size: previewSize,
+        margin: opts.margin,
+        fg: opts.fg,
+        bg: opts.bg,
+      });
+      canvas.hidden = false;
+      placeholder.hidden = true;
+      $('qr-meta').textContent = `Version ${qr.version} · ${qr.size}×${qr.size} · ${qr.byteLength} bytes · 誤り訂正 ${qr.ecLevel}`;
+      setActionsEnabled(true);
+      setStatus('');
+    } catch (err) {
+      currentQr = null;
+      canvas.hidden = true;
+      placeholder.hidden = false;
+      $('qr-meta').textContent = '';
+      setActionsEnabled(false);
+      setStatus(err.message || 'QRコードの生成に失敗しました。', 'error');
+    }
+  }
+
+  function timestampName(ext) {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `qrcode-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
+  }
+
+  function renderExportCanvas() {
+    const opts = getOptions();
+    const out = document.createElement('canvas');
+    window.QRCodeGen.drawToCanvas(currentQr, out, {
+      size: opts.size,
+      margin: opts.margin,
+      fg: opts.fg,
+      bg: opts.bg,
+    });
+    return out;
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      mode = tab.dataset.mode;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      Object.entries(panels).forEach(([key, el]) => {
+        el.hidden = key !== mode;
+      });
+      render();
+    });
+  });
+
+  $('wifi-enc').addEventListener('change', () => {
+    $('wifi-pw-field').hidden = $('wifi-enc').value === 'nopass';
+    render();
+  });
+
+  $('toggle-wifi-pass').addEventListener('click', () => {
+    const input = $('wifi-pass');
+    const btn = $('toggle-wifi-pass');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? '表示' : '隠す';
+    btn.setAttribute('aria-pressed', String(!showing));
+  });
+
+  $('insert-https').addEventListener('click', () => {
+    const input = $('text-input');
+    if (!input.value.startsWith('https://') && !input.value.startsWith('http://')) {
+      input.value = 'https://' + input.value;
+    }
+    input.focus();
+    render();
+  });
+
+  $('clear-text').addEventListener('click', () => {
+    $('text-input').value = '';
+    $('text-input').focus();
+    render();
+  });
+
+  document.querySelectorAll('.preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('opt-fg').value = btn.dataset.fg;
+      $('opt-bg').value = btn.dataset.bg;
+      render();
+    });
+  });
+
+  [
+    'text-input', 'wifi-ssid', 'wifi-pass', 'wifi-hidden',
+    'mail-to', 'mail-subject', 'mail-body',
+    'opt-size', 'opt-ec', 'opt-margin', 'opt-fg', 'opt-bg',
+  ].forEach((id) => {
+    const el = $(id);
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  $('dl-png').addEventListener('click', () => {
+    if (!currentQr) return;
+    const out = renderExportCanvas();
+    out.toBlob((blob) => {
+      if (!blob) {
+        setStatus('PNG画像の作成に失敗しました。', 'error');
+        return;
+      }
+      downloadBlob(blob, timestampName('png'));
+      setStatus(`PNG画像（${out.width}×${out.height}px）を保存しました。`, 'success');
+    }, 'image/png');
+  });
+
+  $('dl-svg').addEventListener('click', () => {
+    if (!currentQr) return;
+    const opts = getOptions();
+    const svg = window.QRCodeGen.toSvgString(currentQr, {
+      size: opts.size,
+      margin: opts.margin,
+      fg: opts.fg,
+      bg: opts.bg,
+    });
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    downloadBlob(blob, timestampName('svg'));
+    setStatus('SVG画像を保存しました。', 'success');
+  });
+
+  $('copy-img').addEventListener('click', async () => {
+    if (!currentQr) return;
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      setStatus('このブラウザは画像のクリップボードコピーに対応していません。「PNGで保存」をご利用ください。', 'error');
+      return;
+    }
+    try {
+      const out = renderExportCanvas();
+      const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('PNG生成に失敗しました');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setStatus('QRコード画像をクリップボードにコピーしました。', 'success');
+    } catch {
+      setStatus('画像をコピーできませんでした。「PNGで保存」をご利用ください。', 'error');
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

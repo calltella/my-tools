@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c25e00">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="複数PDFの結合、ページ範囲や枚数指定での分割、ドラッグ＆ドロップでのページ並び替え・回転・削除をブラウザ内完結で行える無料ツール。">
+<title>PDF結合・分割・並び替え | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f3f0;
+  --surface:#ffffff;
+  --surface2:#f8f7f4;
+  --border:#e2dfd8;
+  --border-strong:#ccc6ba;
+  --text:#1f1c18;
+  --muted:#676158;
+  --muted2:#948d82;
+  --accent:#c25e00;
+  --accent-hover:#a34f00;
+  --accent-soft:#fff3e6;
+  --blue:#2563eb;
+  --blue-soft:#eaf1ff;
+  --ok:#0f766e;
+  --ok-soft:#e6f6f4;
+  --err:#c81e1e;
+  --err-soft:#fdecec;
+  --shadow:0 4px 18px rgba(31,28,24,.07);
+  --shadow-lg:0 12px 30px rgba(31,28,24,.12);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141311;
+    --surface:#1e1c19;
+    --surface2:#26231f;
+    --border:#36322c;
+    --border-strong:#4a443c;
+    --text:#f3f0ea;
+    --muted:#aba498;
+    --muted2:#7d776d;
+    --accent:#fb923c;
+    --accent-hover:#f97316;
+    --accent-soft:#352312;
+    --blue:#60a5fa;
+    --blue-soft:#1b2a44;
+    --ok:#5eead4;
+    --ok-soft:#143330;
+    --err:#fca5a5;
+    --err-soft:#3d1919;
+    --shadow:0 4px 18px rgba(0,0,0,.32);
+    --shadow-lg:0 12px 30px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+button{
+  cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:10px;min-height:40px;padding:7px 13px;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;font-weight:700;font-size:13.5px;line-height:1.2;transition:.14s
+}
+button:hover:not(:disabled){border-color:var(--border-strong);background:var(--surface2)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Toolbar */
+.toolbar{position:sticky;top:0;z-index:40;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.toolbar-inner{max-width:1200px;margin:0 auto;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+@media(prefers-color-scheme:dark){.btn-primary,.btn-primary:hover:not(:disabled){color:#1c1208}}
+.btn-add{background:var(--text);border-color:var(--text);color:var(--bg)}
+.btn-add:hover:not(:disabled){opacity:.88;background:var(--text);color:var(--bg)}
+.btn-accent-soft{background:var(--accent-soft);border-color:var(--border);color:var(--text)}
+.btn-accent-soft.active{border-color:var(--accent);color:var(--accent)}
+.btn-danger{color:var(--err)}
+.btn-icon{min-width:40px;padding:7px 9px}
+
+.statusbar{max-width:1200px;margin:0 auto;padding:0 14px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.status{font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted2);flex:none}
+.status.loading{color:var(--blue);background:var(--blue-soft)}.status.loading::before{background:var(--blue);animation:pulse 1s infinite}
+.status.ok{color:var(--ok);background:var(--ok-soft)}.status.ok::before{background:var(--ok)}
+.status.error{color:var(--err);background:var(--err-soft)}.status.error::before{background:var(--err)}
+@keyframes pulse{50%{opacity:.25}}
+
+.file-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.file-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 9px;font-size:12px;font-weight:600;max-width:260px}
+.file-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.file-chip .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip .fcount{color:var(--muted);font-weight:500;flex:none}
+.file-chip button{min-height:22px;min-width:22px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:50%;font-size:13px}
+.file-chip button:hover{background:var(--border);color:var(--err)}
+
+/* Main */
+main{max-width:1200px;margin:0 auto;padding:18px 14px 72px}
+.hidden{display:none!important}
+input[type=file]{display:none}
+
+/* Empty Dropzone */
+.dropzone{
+  border:2.5px dashed var(--border-strong);border-radius:20px;background:var(--surface);
+  padding:46px 22px 38px;text-align:center;cursor:pointer;transition:.15s;box-shadow:var(--shadow)
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:var(--accent-soft)}
+.dz-icon{width:68px;height:68px;margin:0 auto 14px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.dz-icon svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dropzone h1{font-size:clamp(1.3rem,3.6vw,1.65rem);margin:0 0 8px}
+.dropzone p{margin:0;color:var(--muted);font-size:14px;line-height:1.75}
+.dz-btn{margin-top:18px;min-height:46px;padding:10px 24px;font-size:14.5px;border-radius:12px}
+.dz-note{margin-top:14px;font-size:12px;color:var(--muted2)}
+
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.howto div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px}
+.howto b{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:5px}
+.howto b .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:12px;flex:none}
+@media(prefers-color-scheme:dark){.howto b .n{color:#1c1208}}
+.howto p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.65}
+
+/* Split Panel */
+.split-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)
+}
+.split-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.split-head h2{margin:0;font-size:15px}
+.split-modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mode-pill{min-height:34px;padding:5px 12px;border-radius:999px;font-size:12.5px;background:var(--surface2)}
+.mode-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(prefers-color-scheme:dark){.mode-pill.active{color:#1c1208}}
+.split-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.split-field{flex:1;min-width:220px}
+.split-field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.split-field input[type="text"],.split-field input[type="number"]{
+  width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text)
+}
+.split-preview{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.split-preview.error{color:var(--err);font-weight:600}
+.split-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* Selection / Bulk Action Bar */
+.subbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px;
+  padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:14px
+}
+.subbar button{min-height:34px;padding:5px 10px;font-size:12.5px}
+.subbar .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* Page Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
+.page-card{
+  position:relative;display:flex;flex-direction:column;background:var(--surface);
+  border:2px solid var(--border);border-radius:14px;padding:9px;box-shadow:var(--shadow);
+  transition:border-color .14s,transform .14s,box-shadow .14s,opacity .14s;
+  user-select:none;cursor:grab
+}
+.page-card:active{cursor:grabbing}
+.page-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-lg)}
+.page-card.selected{border-color:var(--accent);background:var(--accent-soft)}
+.page-card.dragging{opacity:.35;transform:scale(.97)}
+.page-card.drop-before{box-shadow:-4px 0 0 0 var(--accent), var(--shadow)}
+.page-card.drop-after{box-shadow:4px 0 0 0 var(--accent), var(--shadow)}
+
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.card-check{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12.5px;font-weight:800}
+.card-check input{width:16px;height:16px;accent-color:var(--accent);margin:0;cursor:pointer}
+.src-tag{
+  display:inline-flex;align-items:center;gap:4px;max-width:110px;font-size:11px;font-weight:600;
+  color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 7px
+}
+.src-tag .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.src-tag .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.thumb-wrap{
+  position:relative;aspect-ratio:1 / 1.32;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;display:grid;place-items:center;overflow:hidden;margin-bottom:8px
+}
+.thumb-wrap canvas{max-width:100%;max-height:100%;width:auto;height:auto;display:block;transition:transform .16s}
+.thumb-loading{font-size:11.5px;color:var(--muted2)}
+.rot-badge{
+  position:absolute;bottom:6px;right:6px;font-size:10.5px;font-weight:800;
+  background:rgba(20,20,20,.74);color:#fff;padding:2px 6px;border-radius:999px
+}
+
+.card-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.card-actions button{min-height:32px;padding:4px;font-size:12px;border-radius:8px}
+.card-actions button svg{width:14px;height:14px}
+
+body.file-dragging::after{
+  content:"ここにPDFをドロップして追加（複数可）";
+  position:fixed;inset:14px;z-index:99;border:3px dashed var(--accent);border-radius:20px;
+  background:rgba(194,94,0,.12);display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:900;color:var(--accent);pointer-events:none;backdrop-filter:blur(2px)
+}
+
+.privacy-bar{
+  margin-top:24px;padding:12px 15px;border-radius:12px;background:var(--surface);
+  border:1px solid var(--border);font-size:12.5px;color:var(--muted);line-height:1.6
+}
+footer{text-align:center;margin-top:20px;color:var(--muted);font-size:12px}
+
+@media(max-width:760px){
+  .howto{grid-template-columns:1fr}
+  .toolbar-inner{padding:8px 10px;gap:6px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+  .subbar .hint{margin-left:0;width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+
+<header class="toolbar">
+  <div class="toolbar-inner">
+    <nav class="home-navigation" aria-label="サイトナビゲーション">
+      <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+    </nav>
+
+    <div class="group">
+      <button id="addBtn" class="btn-add" type="button">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
+        PDFを追加
+      </button>
+      <button id="undoBtn" class="btn-icon" type="button" disabled title="元に戻す (Ctrl+Z)" aria-label="元に戻す">
+        <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>
+      </button>
+      <button id="redoBtn" class="btn-icon" type="button" disabled title="やり直し (Ctrl+Shift+Z)" aria-label="やり直し">
+        <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg>
+      </button>
+      <button id="clearBtn" class="btn-danger" type="button" disabled>クリア</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="group">
+      <button id="splitToggleBtn" class="btn-accent-soft" type="button" disabled aria-expanded="false" aria-controls="splitPanel">
+        <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        分割して保存
+      </button>
+      <button id="extractSelectedBtn" type="button" disabled>
+        選択を抽出
+      </button>
+      <button id="mergeSaveBtn" class="btn-primary" type="button" disabled>
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        結合して保存
+      </button>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="status" class="status" role="status" aria-live="polite">PDFファイルを追加してください（複数選択可）</span>
+    <div id="fileList" class="file-list" aria-label="読み込み済みPDF"></div>
+  </div>
+</header>
+
+<main>
+  <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple>
+
+  <section id="emptyState">
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="PDFファイルを選択またはドラッグ＆ドロップ">
+      <div class="dz-icon">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="14" rx="2"/><path d="M9 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-2"/></svg>
+      </div>
+      <h1>PDFをここにドロップ</h1>
+      <p>1つまたは複数のPDFを読み込んで、<strong>結合・分割・ページ並び替え・回転・削除</strong>ができます。<br>後から別のPDFを追加して合体することも可能です。</p>
+      <button id="dzBtn" class="btn-primary dz-btn" type="button">PDFを選ぶ（複数可）</button>
+      <p class="dz-note">ファイルはすべてブラウザ内で処理されます。外部サーバーへ送信されません。</p>
+    </div>
+    <div class="howto">
+      <div><b><span class="n">1</span>PDFを追加（複数OK）</b><p>複数のPDFをまとめて、または順番に追加すると全ページがサムネイルで並びます。</p></div>
+      <div><b><span class="n">2</span>並び替え・回転・削除</b><p>ドラッグ＆ドロップやボタンでページ順を自由に入れ替え。不要ページの削除や90°回転もできます。</p></div>
+      <div><b><span class="n">3</span>結合・抽出・分割して保存</b><p>1つのPDFに結合保存、選択ページだけ抽出、範囲指定や枚数ごとの分割（ZIP一括保存）に対応しています。</p></div>
+    </div>
+  </section>
+
+  <section id="workspace" class="hidden">
+    <section id="splitPanel" class="split-panel hidden" aria-label="PDF分割設定">
+      <div class="split-head">
+        <h2>PDF分割オプション</h2>
+        <button id="splitCloseBtn" type="button" style="min-height:32px;padding:4px 10px;font-size:12px">閉じる</button>
+      </div>
+      <div class="split-modes" role="radiogroup" aria-label="分割方法">
+        <button type="button" class="mode-pill active" data-split-mode="ranges">範囲指定で分割 / 抽出</button>
+        <button type="button" class="mode-pill" data-split-mode="every">固定ページ数ごとに分割</button>
+        <button type="button" class="mode-pill" data-split-mode="each">1ページずつすべて分割</button>
+      </div>
+
+      <div id="splitRangesBox">
+        <div class="split-row">
+          <div class="split-field">
+            <label for="rangeInput">ページ範囲（現在の並び順のページ番号をカンマ区切りで指定）</label>
+            <input id="rangeInput" type="text" placeholder="例: 1-3, 4-6, 7" spellcheck="false">
+          </div>
+        </div>
+        <p id="rangePreview" class="split-preview">カンマごとに別ファイルとして分割、または指定ページだけを1つのPDFにまとめられます。</p>
+        <div class="split-actions">
+          <button id="runSplitRangesBtn" class="btn-primary" type="button">範囲ごとに分割して保存（ZIP / PDF）</button>
+          <button id="runExtractRangesBtn" type="button">指定範囲を1つのPDFにまとめて保存</button>
+        </div>
+      </div>
+
+      <div id="splitEveryBox" class="hidden">
+        <div class="split-row">
+          <div class="split-field" style="max-width:260px">
+            <label for="everyNInput">1ファイルあたりのページ数</label>
+            <input id="everyNInput" type="number" min="1" value="2">
+          </div>
+        </div>
+        <p id="everyPreview" class="split-preview"></p>
+        <div class="split-actions">
+          <button id="runSplitEveryBtn" class="btn-primary" type="button">固定ページ数ごとに分割して保存</button>
+        </div>
+      </div>
+
+      <div id="splitEachBox" class="hidden">
+        <p id="eachPreview" class="split-preview"></p>
+        <div class="split-actions">
+          <button id="runSplitEachBtn" class="btn-primary" type="button">全ページを1枚ずつ分割してZIP保存</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="subbar" aria-label="ページ一括操作">
+      <button id="selAllBtn" type="button">すべて選択</button>
+      <button id="selNoneBtn" type="button">選択解除</button>
+      <button id="selOddBtn" type="button">奇数</button>
+      <button id="selEvenBtn" type="button">偶数</button>
+      <button id="reverseBtn" type="button">逆順</button>
+      <button id="rotSelectedBtn" type="button" disabled>選択を90°回転</button>
+      <button id="delSelectedBtn" class="btn-danger" type="button" disabled>選択を削除</button>
+      <span class="hint">ドラッグ＆ドロップで並び替え · Shift+クリックで範囲選択</span>
+    </div>
+
+    <div id="grid" class="grid" aria-label="ページ一覧"></div>
+
+    <div class="privacy-bar">
+      🔒 すべてのPDF結合・分割・ページ並び替えはブラウザ内で完結します。ファイルが外部へ送信されることはありません。
+    </div>
+  </section>
+
+  <footer>PDF結合・分割・並び替え · My Tools</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="./zip.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const pdfjs = window.pdfjsLib || null;
+  if (pdfjs) {
+    try {
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    } catch {}
+  }
+
+  const FILE_COLORS = [
+    '#c25e00', '#2563eb', '#0f766e', '#9333ea',
+    '#dc2626', '#0891b2', '#65a30d', '#be185d',
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  let nextFileId = 1;
+  let nextPageUid = 1;
+  const sourceFiles = new Map(); // fileId -> { id, name, baseName, color, bytes, pdfjsDoc, pageCount }
+  let pages = []; // [{ uid, fileId, pageIndex, rotation, selected }]
+  const thumbCache = new Map(); // `${fileId}:${pageIndex}` -> HTMLCanvasElement
+  let undoStack = [];
+  let redoStack = [];
+  let lastClickedIndex = -1;
+  let splitMode = 'ranges';
+  let dragIndex = -1;
+  let busy = false;
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const wrap = entry.target;
+        observer.unobserve(wrap);
+        const fileId = Number(wrap.dataset.fileId);
+        const pageIndex = Number(wrap.dataset.pageIndex);
+        const rotation = Number(wrap.dataset.rotation) || 0;
+        renderThumbInto(wrap, fileId, pageIndex, rotation);
+      }
+    },
+    { rootMargin: '240px 0px' }
+  );
+
+  function setStatus(message, kind = '') {
+    const el = $('status');
+    el.textContent = message;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function snapshot() {
+    return pages.map((p) => ({
+      uid: p.uid,
+      fileId: p.fileId,
+      pageIndex: p.pageIndex,
+      rotation: p.rotation,
+      selected: p.selected,
+    }));
+  }
+
+  function pushUndo() {
+    undoStack.push(snapshot());
+    if (undoStack.length > 50) undoStack.shift();
+    redoStack = [];
+    updateHistoryButtons();
+  }
+
+  function updateHistoryButtons() {
+    $('undoBtn').disabled = busy || undoStack.length === 0;
+    $('redoBtn').disabled = busy || redoStack.length === 0;
+  }
+
+  function stripExt(name) {
+    return name.replace(/\.pdf$/i, '') || 'document';
+  }
+
+  function timestampStr() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
+  function downloadBytes(bytes, filename, mime) {
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function setBusy(flag, msg) {
+    busy = flag;
+    if (msg) setStatus(msg, flag ? 'loading' : '');
+    updateControls();
+  }
+
+  async function renderThumbInto(wrap, fileId, pageIndex, rotation = 0) {
+    const rot = ((rotation % 360) + 360) % 360;
+    const key = `${fileId}:${pageIndex}:${rot}`;
+    let cached = thumbCache.get(key);
+    if (!cached) {
+      const file = sourceFiles.get(fileId);
+      if (!file || !file.pdfjsDoc) return;
+      try {
+        const page = await file.pdfjsDoc.getPage(pageIndex + 1);
+        const totalRot = ((page.rotate || 0) + rot) % 360;
+        const vp0 = page.getViewport({ scale: 1, rotation: totalRot });
+        const targetSize = 260;
+        const scale = Math.min(1.5, targetSize / Math.max(vp0.width, vp0.height));
+        const vp = page.getViewport({ scale, rotation: totalRot });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        cached = canvas;
+        thumbCache.set(key, cached);
+      } catch {
+        wrap.textContent = '表示不可';
+        return;
+      }
+    }
+
+    if (!wrap.isConnected) return;
+    const display = document.createElement('canvas');
+    display.width = cached.width;
+    display.height = cached.height;
+    display.getContext('2d').drawImage(cached, 0, 0);
+    const badge = wrap.querySelector('.rot-badge');
+    wrap.replaceChildren(display);
+    if (badge) wrap.appendChild(badge);
+  }
+
+  function updateControls() {
+    const total = pages.length;
+    const selectedCount = pages.filter((p) => p.selected).length;
+    const hasPages = total > 0;
+
+    $('emptyState').classList.toggle('hidden', hasPages);
+    $('workspace').classList.toggle('hidden', !hasPages);
+
+    $('addBtn').disabled = busy;
+    $('clearBtn').disabled = busy || !hasPages;
+    $('mergeSaveBtn').disabled = busy || !hasPages;
+    $('splitToggleBtn').disabled = busy || !hasPages;
+    $('extractSelectedBtn').disabled = busy || selectedCount === 0;
+    $('extractSelectedBtn').textContent =
+      selectedCount > 0 ? `選択を抽出 (${selectedCount}p)` : '選択を抽出';
+
+    $('selAllBtn').disabled = busy || !hasPages;
+    $('selNoneBtn').disabled = busy || selectedCount === 0;
+    $('selOddBtn').disabled = busy || !hasPages;
+    $('selEvenBtn').disabled = busy || total < 2;
+    $('reverseBtn').disabled = busy || total < 2;
+    $('rotSelectedBtn').disabled = busy || selectedCount === 0;
+    $('delSelectedBtn').disabled = busy || selectedCount === 0;
+
+    updateHistoryButtons();
+    renderFileChips();
+    updateSplitPreviews();
+
+    if (!busy) {
+      if (!hasPages) {
+        setStatus('PDFファイルを追加してください（複数選択可）');
+      } else {
+        const activeFiles = new Set(pages.map((p) => p.fileId)).size;
+        setStatus(
+          `${activeFiles}ファイル · 合計 ${total}ページ` +
+            (selectedCount > 0 ? `（${selectedCount}ページ選択中）` : ''),
+          'ok'
+        );
+      }
+    }
+  }
+
+  function renderFileChips() {
+    const container = $('fileList');
+    const counts = new Map();
+    for (const p of pages) {
+      counts.set(p.fileId, (counts.get(p.fileId) || 0) + 1);
+    }
+
+    const chips = [];
+    for (const [fileId, file] of sourceFiles.entries()) {
+      const c = counts.get(fileId) || 0;
+      if (c === 0) continue;
+      const chip = document.createElement('span');
+      chip.className = 'file-chip';
+
+      const dot = document.createElement('span');
+      dot.className = 'file-dot';
+      dot.style.background = file.color;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'fname';
+      nameEl.textContent = file.name;
+      nameEl.title = file.name;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'fcount';
+      countEl.textContent = `${c}p`;
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.textContent = '×';
+      rmBtn.title = `${file.name} のページをすべて削除`;
+      rmBtn.setAttribute('aria-label', `${file.name} のページをすべて削除`);
+      rmBtn.addEventListener('click', () => {
+        pushUndo();
+        pages = pages.filter((p) => p.fileId !== fileId);
+        renderGrid();
+      });
+
+      chip.append(dot, nameEl, countEl, rmBtn);
+      chips.push(chip);
+    }
+    container.replaceChildren(...chips);
+  }
+
+  function renderGrid() {
+    const grid = $('grid');
+    observer.disconnect();
+    const frag = document.createDocumentFragment();
+
+    pages.forEach((item, idx) => {
+      const file = sourceFiles.get(item.fileId);
+      const card = document.createElement('article');
+      card.className = 'page-card' + (item.selected ? ' selected' : '');
+      card.draggable = true;
+      card.dataset.index = String(idx);
+
+      // Header
+      const head = document.createElement('div');
+      head.className = 'card-head';
+
+      const checkLabel = document.createElement('label');
+      checkLabel.className = 'card-check';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = item.selected;
+      cb.setAttribute('aria-label', `ページ ${idx + 1} を選択`);
+      cb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSelect(idx, e.shiftKey, cb.checked);
+      });
+      const numSpan = document.createElement('span');
+      numSpan.textContent = `${idx + 1}`;
+      checkLabel.append(cb, numSpan);
+
+      const srcTag = document.createElement('span');
+      srcTag.className = 'src-tag';
+      srcTag.title = `${file ? file.name : ''} (元の ${item.pageIndex + 1} ページ目)`;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = file ? file.color : '#888';
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = `p.${item.pageIndex + 1}`;
+      srcTag.append(dot, txt);
+
+      head.append(checkLabel, srcTag);
+
+      // Thumbnail
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'thumb-wrap';
+      thumbWrap.dataset.fileId = String(item.fileId);
+      thumbWrap.dataset.pageIndex = String(item.pageIndex);
+      thumbWrap.dataset.rotation = String(item.rotation);
+
+      const loading = document.createElement('span');
+      loading.className = 'thumb-loading';
+      loading.textContent = '読込中…';
+      thumbWrap.appendChild(loading);
+
+      if (item.rotation % 360 !== 0) {
+        const rotBadge = document.createElement('span');
+        rotBadge.className = 'rot-badge';
+        rotBadge.textContent = `${item.rotation}°`;
+        thumbWrap.appendChild(rotBadge);
+      }
+
+      thumbWrap.addEventListener('click', (e) => {
+        toggleSelect(idx, e.shiftKey, !item.selected);
+      });
+
+      observer.observe(thumbWrap);
+
+      // Card actions
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
+      const leftBtn = document.createElement('button');
+      leftBtn.type = 'button';
+      leftBtn.disabled = idx === 0;
+      leftBtn.title = '前へ移動';
+      leftBtn.setAttribute('aria-label', `ページ ${idx + 1} を前へ移動`);
+      leftBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>';
+      leftBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        movePage(idx, idx - 1);
+      });
+
+      const rightBtn = document.createElement('button');
+      rightBtn.type = 'button';
+      rightBtn.disabled = idx === pages.length - 1;
+      rightBtn.title = '後ろへ移動';
+      rightBtn.setAttribute('aria-label', `ページ ${idx + 1} を後ろへ移動`);
+      rightBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
+      rightBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        movePage(idx, idx + 1);
+      });
+
+      const rotBtn = document.createElement('button');
+      rotBtn.type = 'button';
+      rotBtn.title = '90°回転';
+      rotBtn.setAttribute('aria-label', `ページ ${idx + 1} を90度回転`);
+      rotBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
+      rotBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pushUndo();
+        pages[idx].rotation = (pages[idx].rotation + 90) % 360;
+        renderGrid();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-danger';
+      delBtn.title = 'このページを削除';
+      delBtn.setAttribute('aria-label', `ページ ${idx + 1} を削除`);
+      delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pushUndo();
+        pages.splice(idx, 1);
+        renderGrid();
+      });
+
+      actions.append(leftBtn, rightBtn, rotBtn, delBtn);
+
+      // Drag & drop reorder events
+      card.addEventListener('dragstart', (e) => {
+        dragIndex = idx;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+      });
+      card.addEventListener('dragend', () => {
+        dragIndex = -1;
+        document.querySelectorAll('.page-card').forEach((c) =>
+          c.classList.remove('dragging', 'drop-before', 'drop-after')
+        );
+      });
+      card.addEventListener('dragover', (e) => {
+        if (dragIndex === -1 || dragIndex === idx) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const rect = card.getBoundingClientRect();
+        const after = e.clientX > rect.left + rect.width / 2;
+        card.classList.toggle('drop-after', after);
+        card.classList.toggle('drop-before', !after);
+      });
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('drop-before', 'drop-after');
+      });
+      card.addEventListener('drop', (e) => {
+        if (dragIndex === -1) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = card.getBoundingClientRect();
+        const after = e.clientX > rect.left + rect.width / 2;
+        let target = after ? idx + 1 : idx;
+        if (dragIndex < target) target--;
+        if (target !== dragIndex) {
+          movePage(dragIndex, target);
+        }
+        dragIndex = -1;
+      });
+
+      card.append(head, thumbWrap, actions);
+      frag.appendChild(card);
+    });
+
+    grid.replaceChildren(frag);
+    updateControls();
+  }
+
+  function toggleSelect(idx, shiftKey, nextState) {
+    if (shiftKey && lastClickedIndex >= 0 && lastClickedIndex < pages.length) {
+      const start = Math.min(lastClickedIndex, idx);
+      const end = Math.max(lastClickedIndex, idx);
+      for (let i = start; i <= end; i++) {
+        pages[i].selected = nextState;
+      }
+    } else {
+      pages[idx].selected = nextState;
+    }
+    lastClickedIndex = idx;
+    renderGrid();
+  }
+
+  function movePage(fromIdx, toIdx) {
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= pages.length || toIdx >= pages.length || fromIdx === toIdx) return;
+    pushUndo();
+    const [moved] = pages.splice(fromIdx, 1);
+    pages.splice(toIdx, 0, moved);
+    renderGrid();
+  }
+
+  async function addFiles(fileListObj) {
+    if (!pdfjs || !window.PDFLib) {
+      setStatus('PDF処理ライブラリを読み込めませんでした。ページを再読み込みしてください。', 'error');
+      return;
+    }
+    const files = [...fileListObj].filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (files.length === 0) {
+      setStatus('PDFファイルを選択してください。', 'error');
+      return;
+    }
+
+    setBusy(true, `PDFを読み込んでいます… (${files.length}ファイル)`);
+    let addedPages = 0;
+    const errors = [];
+
+    if (pages.length > 0) {
+      pushUndo();
+    }
+
+    for (const f of files) {
+      try {
+        const rawBuf = await f.arrayBuffer();
+        const bytes = new Uint8Array(rawBuf);
+
+        // Validate with pdf-lib first (catches encrypted PDFs early)
+        const testDoc = await window.PDFLib.PDFDocument.load(bytes);
+        const pageCount = testDoc.getPageCount();
+
+        // Pass a cloned buffer to pdf.js so our original bytes never get detached by worker transfer
+        const pdfjsDoc = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+
+        const fileId = nextFileId++;
+        const color = FILE_COLORS[(fileId - 1) % FILE_COLORS.length];
+        sourceFiles.set(fileId, {
+          id: fileId,
+          name: f.name,
+          baseName: stripExt(f.name),
+          color,
+          bytes,
+          pdfjsDoc,
+          pageCount,
+        });
+
+        for (let i = 0; i < pageCount; i++) {
+          pages.push({
+            uid: nextPageUid++,
+            fileId,
+            pageIndex: i,
+            rotation: 0,
+            selected: false,
+          });
+          addedPages++;
+        }
+      } catch (err) {
+        const msg = String(err && err.message ? err.message : err);
+        if (/encrypt/i.test(msg) || /password/i.test(msg)) {
+          errors.push(`${f.name}: パスワード保護されたPDFは処理できません`);
+        } else {
+          errors.push(`${f.name}: 読み込みに失敗しました`);
+        }
+      }
+    }
+
+    setBusy(false);
+    renderGrid();
+
+    if (errors.length > 0) {
+      setStatus(errors.join(' / '), 'error');
+    } else if (addedPages > 0) {
+      setStatus(`${files.length}ファイル（${addedPages}ページ）を追加しました。`, 'ok');
+    }
+  }
+
+  async function buildPdfBytesFromItems(items) {
+    const outDoc = await window.PDFLib.PDFDocument.create();
+    const loadedCache = new Map();
+
+    async function getSrcDoc(fileId) {
+      let d = loadedCache.get(fileId);
+      if (!d) {
+        const file = sourceFiles.get(fileId);
+        d = await window.PDFLib.PDFDocument.load(file.bytes);
+        loadedCache.set(fileId, d);
+      }
+      return d;
+    }
+
+    for (const item of items) {
+      const srcDoc = await getSrcDoc(item.fileId);
+      const [copied] = await outDoc.copyPages(srcDoc, [item.pageIndex]);
+      if (item.rotation % 360 !== 0) {
+        const currentAngle = copied.getRotation().angle || 0;
+        copied.setRotation(window.PDFLib.degrees((currentAngle + item.rotation) % 360));
+      }
+      outDoc.addPage(copied);
+    }
+
+    return outDoc.save();
+  }
+
+  // Parse "1-3, 5, 7-9" into array of groups (1-indexed page numbers -> 0-indexed)
+  function parseRangeGroups(input, totalPages) {
+    const trimmed = input.trim();
+    if (!trimmed) {
+      return { error: 'ページ範囲を入力してください（例: 1-3, 4-6）' };
+    }
+    const tokens = trimmed.split(/[,、\n]+/).map((s) => s.trim()).filter(Boolean);
+    if (tokens.length === 0) {
+      return { error: '有効なページ範囲が見つかりません。' };
+    }
+    const groups = [];
+    for (const token of tokens) {
+      const single = token.match(/^(\d+)$/);
+      const range = token.match(/^(\d+)\s*[-–〜~]\s*(\d+)$/);
+      if (single) {
+        const p = Number(single[1]);
+        if (p < 1 || p > totalPages) {
+          return { error: `ページ番号 ${p} は範囲外です（1〜${totalPages}）。` };
+        }
+        groups.push({ label: `p${p}`, indices: [p - 1] });
+      } else if (range) {
+        const start = Number(range[1]);
+        const end = Number(range[2]);
+        if (start < 1 || end < 1 || start > totalPages || end > totalPages) {
+          return { error: `範囲 ${token} がページ数（1〜${totalPages}）を超えています。` };
+        }
+        const indices = [];
+        if (start <= end) {
+          for (let p = start; p <= end; p++) indices.push(p - 1);
+        } else {
+          for (let p = start; p >= end; p--) indices.push(p - 1);
+        }
+        groups.push({ label: `p${start}-${end}`, indices });
+      } else {
+        return { error: `「${token}」の形式が不正です。「1-3, 5」のように指定してください。` };
+      }
+    }
+    return { groups };
+  }
+
+  function updateSplitPreviews() {
+    const total = pages.length;
+    if (total === 0) return;
+
+    // Range preview
+    const rangeVal = $('rangeInput').value;
+    const rangePreview = $('rangePreview');
+    if (!rangeVal.trim()) {
+      rangePreview.textContent = `全 ${total} ページから指定できます（例: 1-${Math.max(1, Math.ceil(total / 2))}${total > 1 ? `, ${Math.ceil(total / 2) + 1}-${total}` : ''}）。`;
+      rangePreview.className = 'split-preview';
+    } else {
+      const parsed = parseRangeGroups(rangeVal, total);
+      if (parsed.error) {
+        rangePreview.textContent = parsed.error;
+        rangePreview.className = 'split-preview error';
+      } else {
+        const totalOutPages = parsed.groups.reduce((s, g) => s + g.indices.length, 0);
+        const labels = parsed.groups.map((g) => g.label).join(', ');
+        rangePreview.textContent =
+          parsed.groups.length === 1
+            ? `1つのPDF（${labels} / 計${totalOutPages}ページ）を作成します。`
+            : `分割時は ${parsed.groups.length}個のPDF（${labels}）をZIP保存、まとめ保存時は計${totalOutPages}ページの1つのPDFになります。`;
+        rangePreview.className = 'split-preview';
+      }
+    }
+
+    // Every N preview
+    const n = Math.max(1, Math.floor(Number($('everyNInput').value) || 1));
+    const numFiles = Math.ceil(total / n);
+    $('everyPreview').textContent = `${total}ページを ${n}ページごとに分割 → ${numFiles}個のPDF${numFiles > 1 ? '（ZIPで一括保存）' : ''}を作成します。`;
+
+    // Each page preview
+    $('eachPreview').textContent = `全 ${total}ページを 1ページずつ ${total}個のPDFに分割し、${total > 1 ? '1つのZIPファイルで一括保存' : 'PDFとして保存'}します。`;
+  }
+
+  async function exportGroups(groups, zipBaseName) {
+    setBusy(true, `PDFを作成しています… (${groups.length}ファイル)`);
+    try {
+      if (groups.length === 1) {
+        const items = groups[0].indices.map((i) => pages[i]);
+        const bytes = await buildPdfBytesFromItems(items);
+        downloadBytes(bytes, `${zipBaseName}_${groups[0].label}.pdf`, 'application/pdf');
+        setBusy(false);
+        setStatus(`PDF（${items.length}ページ）を保存しました。`, 'ok');
+        return;
+      }
+
+      const entries = [];
+      const padWidth = String(groups.length).length;
+      for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+        const g = groups[gIdx];
+        const items = g.indices.map((i) => pages[i]);
+        setStatus(`分割PDFを作成中… (${gIdx + 1} / ${groups.length})`, 'loading');
+        const bytes = await buildPdfBytesFromItems(items);
+        const seq = String(gIdx + 1).padStart(padWidth, '0');
+        entries.push({ name: `${seq}_${g.label}.pdf`, data: bytes });
+      }
+
+      const zipBytes = window.SimpleZip.buildZip(entries);
+      downloadBytes(zipBytes, `${zipBaseName}-${timestampStr()}.zip`, 'application/zip');
+      setBusy(false);
+      setStatus(`${groups.length}個のPDFをZIPにまとめて保存しました。`, 'ok');
+    } catch (err) {
+      setBusy(false);
+      setStatus(`保存に失敗しました: ${err.message || err}`, 'error');
+    }
+  }
+
+  // File picking & drag-drop
+  const fileInput = $('fileInput');
+  const openPicker = () => fileInput.click();
+  $('addBtn').addEventListener('click', openPicker);
+  $('dzBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openPicker();
+  });
+  $('dropzone').addEventListener('click', openPicker);
+  $('dropzone').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openPicker();
+    }
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files.length) {
+      addFiles(fileInput.files);
+      fileInput.value = '';
+    }
+  });
+
+  let dragDepth = 0;
+  function isFileDrag(e) {
+    return e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  }
+  document.addEventListener('dragenter', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add('file-dragging');
+    $('dropzone').classList.add('drag');
+  });
+  document.addEventListener('dragover', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (!isFileDrag(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      document.body.classList.remove('file-dragging');
+      $('dropzone').classList.remove('drag');
+    }
+  });
+  document.addEventListener('drop', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('file-dragging');
+    $('dropzone').classList.remove('drag');
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Undo / Redo / Clear
+  function doUndo() {
+    if (busy || undoStack.length === 0) return;
+    redoStack.push(snapshot());
+    pages = undoStack.pop();
+    renderGrid();
+  }
+  function doRedo() {
+    if (busy || redoStack.length === 0) return;
+    undoStack.push(snapshot());
+    pages = redoStack.pop();
+    renderGrid();
+  }
+  $('undoBtn').addEventListener('click', doUndo);
+  $('redoBtn').addEventListener('click', doRedo);
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) doRedo();
+      else doUndo();
+    }
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    if (pages.length === 0) return;
+    pushUndo();
+    pages = [];
+    $('splitPanel').classList.add('hidden');
+    $('splitToggleBtn').classList.remove('active');
+    $('splitToggleBtn').setAttribute('aria-expanded', 'false');
+    renderGrid();
+  });
+
+  // Bulk selection & actions
+  $('selAllBtn').addEventListener('click', () => {
+    pages.forEach((p) => (p.selected = true));
+    renderGrid();
+  });
+  $('selNoneBtn').addEventListener('click', () => {
+    pages.forEach((p) => (p.selected = false));
+    renderGrid();
+  });
+  $('selOddBtn').addEventListener('click', () => {
+    pages.forEach((p, i) => (p.selected = i % 2 === 0));
+    renderGrid();
+  });
+  $('selEvenBtn').addEventListener('click', () => {
+    pages.forEach((p, i) => (p.selected = i % 2 === 1));
+    renderGrid();
+  });
+  $('reverseBtn').addEventListener('click', () => {
+    if (pages.length < 2) return;
+    pushUndo();
+    pages.reverse();
+    renderGrid();
+  });
+  $('rotSelectedBtn').addEventListener('click', () => {
+    if (!pages.some((p) => p.selected)) return;
+    pushUndo();
+    pages.forEach((p) => {
+      if (p.selected) p.rotation = (p.rotation + 90) % 360;
+    });
+    renderGrid();
+  });
+  $('delSelectedBtn').addEventListener('click', () => {
+    if (!pages.some((p) => p.selected)) return;
+    pushUndo();
+    pages = pages.filter((p) => !p.selected);
+    renderGrid();
+  });
+
+  // Save merged PDF
+  $('mergeSaveBtn').addEventListener('click', async () => {
+    if (pages.length === 0) return;
+    setBusy(true, '結合PDFを作成しています…');
+    try {
+      const bytes = await buildPdfBytesFromItems(pages);
+      const activeIds = [...new Set(pages.map((p) => p.fileId))];
+      const base =
+        activeIds.length === 1
+          ? `${sourceFiles.get(activeIds[0]).baseName}_edited`
+          : `merged-${timestampStr()}`;
+      downloadBytes(bytes, `${base}.pdf`, 'application/pdf');
+      setBusy(false);
+      setStatus(`結合PDF（全${pages.length}ページ）を保存しました。`, 'ok');
+    } catch (err) {
+      setBusy(false);
+      setStatus(`PDFの保存に失敗しました: ${err.message || err}`, 'error');
+    }
+  });
+
+  // Extract selected pages into one PDF
+  $('extractSelectedBtn').addEventListener('click', async () => {
+    const selected = pages.filter((p) => p.selected);
+    if (selected.length === 0) return;
+    setBusy(true, `選択した${selected.length}ページを抽出しています…`);
+    try {
+      const bytes = await buildPdfBytesFromItems(selected);
+      downloadBytes(bytes, `extracted-${timestampStr()}.pdf`, 'application/pdf');
+      setBusy(false);
+      setStatus(`選択した${selected.length}ページをPDFとして保存しました。`, 'ok');
+    } catch (err) {
+      setBusy(false);
+      setStatus(`抽出に失敗しました: ${err.message || err}`, 'error');
+    }
+  });
+
+  // Split panel controls
+  function toggleSplitPanel(open) {
+    const panel = $('splitPanel');
+    const isOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !isOpen);
+    $('splitToggleBtn').classList.toggle('active', isOpen);
+    $('splitToggleBtn').setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) updateSplitPreviews();
+  }
+  $('splitToggleBtn').addEventListener('click', () => toggleSplitPanel());
+  $('splitCloseBtn').addEventListener('click', () => toggleSplitPanel(false));
+
+  document.querySelectorAll('[data-split-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      splitMode = btn.dataset.splitMode;
+      document.querySelectorAll('[data-split-mode]').forEach((b) =>
+        b.classList.toggle('active', b === btn)
+      );
+      $('splitRangesBox').classList.toggle('hidden', splitMode !== 'ranges');
+      $('splitEveryBox').classList.toggle('hidden', splitMode !== 'every');
+      $('splitEachBox').classList.toggle('hidden', splitMode !== 'each');
+      updateSplitPreviews();
+    });
+  });
+
+  $('rangeInput').addEventListener('input', updateSplitPreviews);
+  $('everyNInput').addEventListener('input', updateSplitPreviews);
+
+  $('runSplitRangesBtn').addEventListener('click', async () => {
+    const parsed = parseRangeGroups($('rangeInput').value, pages.length);
+    if (parsed.error) {
+      updateSplitPreviews();
+      setStatus(parsed.error, 'error');
+      return;
+    }
+    await exportGroups(parsed.groups, 'split');
+  });
+
+  $('runExtractRangesBtn').addEventListener('click', async () => {
+    const parsed = parseRangeGroups($('rangeInput').value, pages.length);
+    if (parsed.error) {
+      updateSplitPreviews();
+      setStatus(parsed.error, 'error');
+      return;
+    }
+    const mergedIndices = parsed.groups.flatMap((g) => g.indices);
+    await exportGroups([{ label: 'extracted', indices: mergedIndices }], 'pdf');
+  });
+
+  $('runSplitEveryBtn').addEventListener('click', async () => {
+    const n = Math.max(1, Math.floor(Number($('everyNInput').value) || 1));
+    const groups = [];
+    for (let i = 0; i < pages.length; i += n) {
+      const end = Math.min(pages.length, i + n);
+      const indices = [];
+      for (let k = i; k < end; k++) indices.push(k);
+      groups.push({ label: i + 1 === end ? `p${i + 1}` : `p${i + 1}-${end}`, indices });
+    }
+    await exportGroups(groups, `split-${n}pages`);
+  });
+
+  $('runSplitEachBtn').addEventListener('click', async () => {
+    const groups = pages.map((_, i) => ({ label: `p${i + 1}`, indices: [i] }));
+    await exportGroups(groups, 'split-pages');
+  });
+
+  updateControls();
+})();
+</script>
+</body>
+</html>
