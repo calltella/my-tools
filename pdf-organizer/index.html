@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#c25e00">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="description" content="複数PDFの結合、ページ範囲や枚数指定での分割、ドラッグ＆ドロップでのページ並び替え・回転・削除をブラウザ内完結で行える無料ツール。">
 <title>PDF結合・分割・並び替え | My Tools</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 :root{
-  color-scheme:light dark;
-  --bg:#f4f3f0;
+  color-scheme:light;
+  --bg:#ffffff;
   --surface:#ffffff;
   --surface2:#f8f7f4;
   --border:#e2dfd8;
@@ -30,29 +30,6 @@
   --err-soft:#fdecec;
   --shadow:0 4px 18px rgba(31,28,24,.07);
   --shadow-lg:0 12px 30px rgba(31,28,24,.12);
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#141311;
-    --surface:#1e1c19;
-    --surface2:#26231f;
-    --border:#36322c;
-    --border-strong:#4a443c;
-    --text:#f3f0ea;
-    --muted:#aba498;
-    --muted2:#7d776d;
-    --accent:#fb923c;
-    --accent-hover:#f97316;
-    --accent-soft:#352312;
-    --blue:#60a5fa;
-    --blue-soft:#1b2a44;
-    --ok:#5eead4;
-    --ok-soft:#143330;
-    --err:#fca5a5;
-    --err-soft:#3d1919;
-    --shadow:0 4px 18px rgba(0,0,0,.32);
-    --shadow-lg:0 12px 30px rgba(0,0,0,.45);
-  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;-webkit-font-smoothing:antialiased}
@@ -74,7 +51,6 @@ button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke
 .spacer{flex:1}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
-@media(prefers-color-scheme:dark){.btn-primary,.btn-primary:hover:not(:disabled){color:#1c1208}}
 .btn-add{background:var(--text);border-color:var(--text);color:var(--bg)}
 .btn-add:hover:not(:disabled){opacity:.88;background:var(--text);color:var(--bg)}
 .btn-accent-soft{background:var(--accent-soft);border-color:var(--border);color:var(--text)}
@@ -120,7 +96,6 @@ input[type=file]{display:none}
 .howto div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px}
 .howto b{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:5px}
 .howto b .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:12px;flex:none}
-@media(prefers-color-scheme:dark){.howto b .n{color:#1c1208}}
 .howto p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.65}
 
 /* Split Panel */
@@ -133,7 +108,6 @@ input[type=file]{display:none}
 .split-modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .mode-pill{min-height:34px;padding:5px 12px;border-radius:999px;font-size:12.5px;background:var(--surface2)}
 .mode-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
-@media(prefers-color-scheme:dark){.mode-pill.active{color:#1c1208}}
 .split-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .split-field{flex:1;min-width:220px}
 .split-field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
@@ -221,7 +195,7 @@ footer{text-align:center;margin-top:20px;color:var(--muted);font-size:12px}
 <header class="toolbar">
   <div class="toolbar-inner">
     <nav class="home-navigation" aria-label="サイトナビゲーション">
-      <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+      <a class="home-link" href="../">トップに戻る</a>
     </nav>
 
     <div class="group">

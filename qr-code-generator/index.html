@@ -9,8 +9,8 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 :root{
-  color-scheme:light dark;
-  --bg:#f2f6f7;
+  color-scheme:light;
+  --bg:#ffffff;
   --surface:#ffffff;
   --surface2:#f7fafb;
   --ink:#142b2f;
@@ -23,23 +23,6 @@
   --warn-line:#fed7aa;
   --danger:#b91c1c;
   --shadow:0 8px 28px rgba(14,74,90,.06);
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#0f191c;
-    --surface:#18262b;
-    --surface2:#132024;
-    --ink:#eaf5f8;
-    --muted:#9db8bf;
-    --accent:#38bdf8;
-    --accent-soft:#153644;
-    --line:#2e464f;
-    --warn-bg:#332011;
-    --warn-ink:#fdba74;
-    --warn-line:#7c2d12;
-    --danger:#fca5a5;
-    --shadow:0 8px 28px rgba(0,0,0,.22);
-  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
@@ -95,7 +78,6 @@ textarea{min-height:108px;resize:vertical}
 .actions .wide{grid-column:1 / -1}
 .btn{border:0;border-radius:10px;min-height:44px;padding:10px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:.15s}
 .btn-primary{background:var(--accent);color:#fff}
-@media(prefers-color-scheme:dark){.btn-primary{color:#08202c}}
 .btn-secondary{background:var(--accent-soft);color:var(--ink);border:1px solid var(--line)}
 .btn:hover:not(:disabled){filter:brightness(.95)}
 .btn:disabled{opacity:.48;cursor:not-allowed}
@@ -121,7 +103,7 @@ footer{text-align:center;margin-top:24px;color:var(--muted);font-size:.8rem}
 <body>
 <main class="wrap">
   <nav class="home-navigation" aria-label="サイトナビゲーション">
-    <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+    <a class="home-link" href="../">トップに戻る</a>
   </nav>
 
   <header>

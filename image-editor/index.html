@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
     <title>画像編集アプリ</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
 
       :root {
-        --bg: #f4f5f2;
+        color-scheme: light;
+        --bg: #ffffff;
         --surface: #ffffff;
-        --surface-2: #eceee9;
+        --surface-2: #f4f6f4;
         --ink: #1c2420;
         --ink-2: #5a6660;
         --line: #d8dcd4;
@@ -27,26 +28,6 @@
         --checker-b: #ffffff;
         --shadow: 0 1px 3px rgba(20, 30, 25, .08), 0 8px 24px rgba(20, 30, 25, .06);
         --radius: 14px;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #141816;
-          --surface: #1e2421;
-          --surface-2: #262d29;
-          --ink: #eef2ee;
-          --ink-2: #a3afa7;
-          --line: #39423c;
-          --accent: #2fbd93;
-          --accent-ink: #0c1a15;
-          --accent-soft: #173a30;
-          --warn-bg: #3a2f16;
-          --warn-ink: #f0cd82;
-          --good: #4ecfa5;
-          --bad: #f08a76;
-          --checker-a: #2a302c;
-          --checker-b: #20251f;
-          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
-        }
       }
 
       * { box-sizing: border-box; }
@@ -205,6 +186,24 @@
       .fmt-seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
       .fmt-seg button[aria-pressed="true"] .fdesc { color: var(--ink-2); }
 
+      .rot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+      .flip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px; }
+      .rot-grid button, .flip-grid button {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 8px 6px; font-size: .86rem; font-weight: 600;
+        cursor: pointer; font-family: inherit; min-height: 42px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      }
+      .rot-grid button:hover, .flip-grid button:hover { border-color: var(--accent); }
+      .flip-grid button[aria-pressed="true"] {
+        border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+      }
+      .rot-badge {
+        margin-left: auto; font-size: .78rem; font-weight: 700; color: var(--accent);
+        background: var(--accent-soft); border-radius: 999px; padding: 2px 9px;
+      }
+
       .quality-wrap.disabled { opacity: .45; pointer-events: none; }
 
       .download-card { text-align: center; }
@@ -218,7 +217,6 @@
         display: none; background: #fdecea; color: #8c2b1d; border-radius: 10px;
         padding: 10px 14px; margin-bottom: 14px; font-size: .9rem;
       }
-      @media (prefers-color-scheme: dark) { .err { background: #42231e; color: #f5b3a6; } }
       .err.on { display: block; }
       .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     </style>
@@ -226,10 +224,10 @@
 </head>
   <body>
     <main class="wrap">
-<nav class="home-navigation" aria-label="サイトナビゲーション"><a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a></nav>
+<nav class="home-navigation" aria-label="サイトナビゲーション"><a class="home-link" href="../">トップに戻る</a></nav>
 
       <h1>画像編集アプリ</h1>
-      <p class="lead">画像の拡大・縮小、PNG / JPEG / WebP への変換、画質調整による圧縮ができます。</p>
+      <p class="lead">画像の拡大・縮小、回転・反転、PNG / JPEG / WebP への変換、画質調整による圧縮ができます。</p>
       <div class="privacy">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         <span>画像は外部に送信されません。すべての処理はこの端末のブラウザ内だけで行われます。</span>
@@ -344,7 +342,34 @@
             </div>
 
             <div class="card">
-              <h2><span class="num">2</span>形式（フォーマット変換）</h2>
+              <h2>
+                <span class="num">2</span>回転・反転
+                <span class="rot-badge" id="rotBadge">0°</span>
+              </h2>
+              <div class="rot-grid" role="group" aria-label="90度単位の回転">
+                <button type="button" id="rotLeftBtn" aria-label="左に90度回転">↺ 左90°</button>
+                <button type="button" id="rotRightBtn" aria-label="右に90度回転">↻ 右90°</button>
+                <button type="button" id="rot180Btn" aria-label="180度回転">⟳ 180°</button>
+              </div>
+              <div class="range-row">
+                <input type="range" id="angleSlider" min="-180" max="180" step="1" value="0" aria-label="回転角度スライダー" />
+                <output id="angleOut" for="angleSlider">0°</output>
+              </div>
+              <div class="range-row" style="margin-top:6px">
+                <div class="field">
+                  <label for="angleInput">角度を数値で入力 <span class="unit">(-180°〜180°)</span></label>
+                  <input type="number" id="angleInput" min="-180" max="180" step="1" value="0" inputmode="numeric" />
+                </div>
+                <button type="button" class="reset-link" id="rotReset">回転をリセット</button>
+              </div>
+              <div class="flip-grid" role="group" aria-label="反転">
+                <button type="button" id="flipHBtn" aria-pressed="false">⇄ 左右反転</button>
+                <button type="button" id="flipVBtn" aria-pressed="false">⇅ 上下反転</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2><span class="num">3</span>形式（フォーマット変換）</h2>
               <div class="fmt-seg" role="group" aria-label="出力形式">
                 <button type="button" data-fmt="png" aria-pressed="false">
                   <span class="fname2">PNG</span><span class="fdesc">透明を保持・可逆</span>
@@ -361,7 +386,7 @@
             </div>
 
             <div class="card">
-              <h2><span class="num">3</span>画質（圧縮）</h2>
+              <h2><span class="num">4</span>画質（圧縮）</h2>
               <div class="quality-wrap" id="qualityWrap">
                 <div class="range-row">
                   <input type="range" id="qualitySlider" min="0.1" max="1" step="0.01" value="0.85" aria-label="画質スライダー" />
@@ -403,6 +428,9 @@
         // 編集状態
         var state = {
           w: 0, h: 0,
+          angle: 0,         // -180..180（度）
+          flipH: false,
+          flipV: false,
           fmt: "jpeg",
           quality: 0.85,
           view: "edited"    // edited | orig | both
@@ -436,6 +464,25 @@
           errBox.textContent = "";
           errBox.classList.remove("on");
         }
+        function normalizeAngle(deg) {
+          var a = Math.round(deg) % 360;
+          if (a > 180) a -= 360;
+          if (a <= -180) a += 360;
+          return a === 0 ? 0 : a;
+        }
+        function getRotatedBaseDims(angle) {
+          if (!orig.w || !orig.h) return { w: 0, h: 0 };
+          var norm = ((angle % 360) + 360) % 360;
+          if (norm === 0 || norm === 180) return { w: orig.w, h: orig.h };
+          if (norm === 90 || norm === 270) return { w: orig.h, h: orig.w };
+          var rad = (norm * Math.PI) / 180;
+          var cos = Math.abs(Math.cos(rad));
+          var sin = Math.abs(Math.sin(rad));
+          return {
+            w: Math.max(1, Math.round(orig.w * cos + orig.h * sin)),
+            h: Math.max(1, Math.round(orig.w * sin + orig.h * cos))
+          };
+        }
 
         /* ---------- ファイル読み込み ---------- */
         function openFile(file) {
@@ -460,6 +507,9 @@
 
             state.w = orig.w;
             state.h = orig.h;
+            state.angle = 0;
+            state.flipH = false;
+            state.flipV = false;
 
             $("origName").textContent = orig.name;
             $("origMeta").textContent =
@@ -472,6 +522,7 @@
 
             $("gifNote").classList.toggle("on", orig.type === "image/gif");
 
+            syncRotationUI();
             syncSizeUI(100);
             editor.classList.add("on");
             dropzone.querySelector(".big").textContent = "別の画像をドラッグ＆ドロップ";
@@ -529,9 +580,10 @@
         }
         // サイズが決まったら全部の入力欄をそろえる
         function syncSizeUI(pct) {
+          var base = getRotatedBaseDims(state.angle);
           widthInput.value = state.w;
           heightInput.value = state.h;
-          if (pct == null) pct = orig.w ? (state.w / orig.w) * 100 : 100;
+          if (pct == null) pct = base.w ? (state.w / base.w) * 100 : 100;
           pct = Math.round(pct * 10) / 10;
           pctOut.textContent = (pct % 1 === 0 ? pct.toFixed(0) : pct) + "%";
           pctInput.value = pct % 1 === 0 ? pct.toFixed(0) : pct;
@@ -540,8 +592,9 @@
         }
         function setSizeByPct(pct) {
           if (!orig.img || !(pct > 0)) return;
-          state.w = Math.max(1, Math.round(orig.w * pct / 100));
-          state.h = Math.max(1, Math.round(orig.h * pct / 100));
+          var base = getRotatedBaseDims(state.angle);
+          state.w = Math.max(1, Math.min(20000, Math.round(base.w * pct / 100)));
+          state.h = Math.max(1, Math.min(20000, Math.round(base.h * pct / 100)));
           syncSizeUI(pct);
           scheduleRender();
         }
@@ -549,9 +602,10 @@
         widthInput.addEventListener("input", function () {
           var w = parseInt(widthInput.value, 10);
           if (!orig.img || !(w >= 1)) return;
+          var base = getRotatedBaseDims(state.angle);
           state.w = Math.min(w, 20000);
-          if (lockRatio.checked && orig.w) {
-            state.h = Math.max(1, Math.round(state.w * orig.h / orig.w));
+          if (lockRatio.checked && base.w) {
+            state.h = Math.max(1, Math.min(20000, Math.round(state.w * base.h / base.w)));
             heightInput.value = state.h;
           }
           syncPctFromSize();
@@ -560,17 +614,19 @@
         heightInput.addEventListener("input", function () {
           var h = parseInt(heightInput.value, 10);
           if (!orig.img || !(h >= 1)) return;
+          var base = getRotatedBaseDims(state.angle);
           state.h = Math.min(h, 20000);
-          if (lockRatio.checked && orig.h) {
-            state.w = Math.max(1, Math.round(state.h * orig.w / orig.h));
+          if (lockRatio.checked && base.h) {
+            state.w = Math.max(1, Math.min(20000, Math.round(state.h * base.w / base.h)));
             widthInput.value = state.w;
           }
           syncPctFromSize();
           scheduleRender();
         });
         function syncPctFromSize() {
-          if (!orig.w) return;
-          var pct = (state.w / orig.w) * 100;
+          var base = getRotatedBaseDims(state.angle);
+          if (!base.w) return;
+          var pct = (state.w / base.w) * 100;
           pct = Math.round(pct * 10) / 10;
           pctOut.textContent = (pct % 1 === 0 ? pct.toFixed(0) : pct) + "%";
           pctInput.value = pct % 1 === 0 ? pct.toFixed(0) : pct;
@@ -589,6 +645,66 @@
           if (v > 0) setSizeByPct(v);
         });
         $("sizeReset").addEventListener("click", function () { setSizeByPct(100); });
+
+        /* ---------- 回転・反転 ---------- */
+        var angleSlider = $("angleSlider"), angleInput = $("angleInput"), angleOut = $("angleOut");
+        var rotBadge = $("rotBadge"), flipHBtn = $("flipHBtn"), flipVBtn = $("flipVBtn");
+
+        function syncRotationUI() {
+          var degText = state.angle + "°";
+          angleSlider.value = state.angle;
+          angleInput.value = state.angle;
+          angleOut.textContent = degText;
+          flipHBtn.setAttribute("aria-pressed", state.flipH ? "true" : "false");
+          flipVBtn.setAttribute("aria-pressed", state.flipV ? "true" : "false");
+          var tags = [degText];
+          if (state.flipH) tags.push("左右反転");
+          if (state.flipV) tags.push("上下反転");
+          rotBadge.textContent = tags.join("・");
+        }
+        function setAngle(nextAngle, immediate) {
+          if (!orig.img) return;
+          var oldBase = getRotatedBaseDims(state.angle);
+          var ratioW = oldBase.w ? state.w / oldBase.w : 1;
+          var ratioH = oldBase.h ? state.h / oldBase.h : 1;
+          state.angle = normalizeAngle(nextAngle);
+          var newBase = getRotatedBaseDims(state.angle);
+          state.w = Math.max(1, Math.min(20000, Math.round(newBase.w * ratioW)));
+          state.h = Math.max(1, Math.min(20000, Math.round(newBase.h * ratioH)));
+          syncRotationUI();
+          syncSizeUI();
+          scheduleRender(immediate);
+        }
+
+        $("rotLeftBtn").addEventListener("click", function () { setAngle(state.angle - 90, true); });
+        $("rotRightBtn").addEventListener("click", function () { setAngle(state.angle + 90, true); });
+        $("rot180Btn").addEventListener("click", function () { setAngle(state.angle + 180, true); });
+        angleSlider.addEventListener("input", function () {
+          var v = parseInt(angleSlider.value, 10);
+          if (!isNaN(v)) setAngle(v, false);
+        });
+        angleInput.addEventListener("input", function () {
+          var v = parseInt(angleInput.value, 10);
+          if (!isNaN(v)) setAngle(Math.max(-180, Math.min(180, v)), false);
+        });
+        flipHBtn.addEventListener("click", function () {
+          if (!orig.img) return;
+          state.flipH = !state.flipH;
+          syncRotationUI();
+          scheduleRender(true);
+        });
+        flipVBtn.addEventListener("click", function () {
+          if (!orig.img) return;
+          state.flipV = !state.flipV;
+          syncRotationUI();
+          scheduleRender(true);
+        });
+        $("rotReset").addEventListener("click", function () {
+          if (!orig.img) return;
+          state.flipH = false;
+          state.flipV = false;
+          setAngle(0, true);
+        });
 
         /* ---------- 形式 ---------- */
         document.querySelector(".fmt-seg").addEventListener("click", function (e) {
@@ -649,7 +765,19 @@
           }
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(orig.img, 0, 0, canvas.width, canvas.height);
+
+          var base = getRotatedBaseDims(state.angle);
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.scale(
+            (base.w ? canvas.width / base.w : 1) * (state.flipH ? -1 : 1),
+            (base.h ? canvas.height / base.h : 1) * (state.flipV ? -1 : 1)
+          );
+          if (state.angle !== 0) {
+            ctx.rotate((state.angle * Math.PI) / 180);
+          }
+          ctx.drawImage(orig.img, -orig.w / 2, -orig.h / 2, orig.w, orig.h);
+          ctx.restore();
 
           var mime = MIME[state.fmt];
           var quality = state.fmt === "png" ? undefined : state.quality;
@@ -675,7 +803,11 @@
           $("compareEdited").src = outUrl;
 
           $("newSize").textContent = fmtBytes(blob.size);
-          $("newDims").textContent = state.w + " × " + state.h + " px ・ " + EXT[state.fmt].toUpperCase();
+          var metaParts = [state.w + " × " + state.h + " px", EXT[state.fmt].toUpperCase()];
+          if (state.angle !== 0) metaParts.push(state.angle + "°");
+          if (state.flipH) metaParts.push("左右反転");
+          if (state.flipV) metaParts.push("上下反転");
+          $("newDims").textContent = metaParts.join(" ・ ");
 
           var red = $("reduction");
           if (orig.size > 0) {

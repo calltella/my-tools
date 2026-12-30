@@ -3,24 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <link rel="icon" type="image/png" href="./favicon.png">
-<title>PDFペン ブラウザ版</title>
+<title>PDF書き込み | My Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#eef1f5; --surface:#ffffff; --surface2:#f6f7f9; --border:#dde2ea; --border-strong:#c9d1de;
+  color-scheme:light;
+  --bg:#ffffff; --surface:#ffffff; --surface2:#f6f7f9; --border:#dde2ea; --border-strong:#c9d1de;
   --text:#172033; --muted:#667085; --muted2:#98a2b3;
   --accent:#e32636; --accent-ink:#fff;
   --blue:#2563eb; --blue-bg:#e8effd;
   --ok:#12805c; --ok-bg:#e6f4ef; --warn:#b45309; --err:#c81e1e; --err-bg:#fdecec;
   --shadow:0 4px 18px rgba(16,24,40,.10); --shadow-lg:0 12px 32px rgba(16,24,40,.14);
   --radius:14px;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#12151c; --surface:#1b1f2a; --surface2:#232836; --border:#2e3446; --border-strong:#3d465e;
-    --text:#eef1f6; --muted:#a6b0c2; --muted2:#7c879c; --blue-bg:#1e2f57; --ok-bg:#123528; --err-bg:#3d1717; --shadow:0 4px 18px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.5);}
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -137,7 +134,7 @@ input[type=file]{display:none}
 
 <header class="toolbar">
   <div class="toolbar-inner">
-<nav class="home-navigation" aria-label="サイトナビゲーション"><a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a></nav>
+<nav class="home-navigation" aria-label="サイトナビゲーション"><a class="home-link" href="../">トップに戻る</a></nav>
 
     <!-- File -->
     <div class="group" aria-label="ファイル">

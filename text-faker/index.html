@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="description" content="日本語・英語のテスト用ダミーデータ（氏名・メール・電話・住所・会社名・JSON/CSV/TSV/SQL）と指定文字数・段落数のダミー文章をブラウザ内で即座に生成するフェイカーツール。">
+<title>テキストフェイカー | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff;
+  --surface:#ffffff;
+  --surface2:#f8fafc;
+  --ink:#1e293b;
+  --muted:#5b6b7a;
+  --line:#dbe3ec;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:#eff6ff;
+  --ok:#0f766e;
+  --shadow:0 4px 18px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.wrap{width:min(100% - 32px,1020px);margin:28px auto 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#2563eb;color:#fff}
+h1{font-size:clamp(1.35rem,3.6vw,1.85rem);line-height:1.25;margin:0 0 3px}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.tabs{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+.tab{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;padding:6px 12px;transition:.14s}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.panel[hidden]{display:none}
+
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:5px}
+select,input[type="number"],input[type="text"]{
+  width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);color:var(--ink);font:inherit
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:8px;
+  padding:4px 10px;min-height:30px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer
+}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+.field-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
+.field-picker-head span{font-size:.82rem;font-weight:700;color:var(--muted)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.check-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface2);font-size:.82rem;font-weight:600;cursor:pointer;user-select:none
+}
+.check-pill input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.check-pill:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.btn{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;
+  min-height:40px;padding:8px 15px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;transition:.14s
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.status{margin:10px 0 0;min-height:1.4em;font-size:.84rem;color:var(--ok);font-weight:600}
+.meta-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:.8rem;color:var(--muted)}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface2);max-height:460px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem;text-align:left}
+th,td{padding:8px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);font-size:.78rem;color:var(--muted);font-weight:800;z-index:1}
+tr:last-child td{border-bottom:0}
+td{cursor:pointer}
+td:hover{background:var(--accent-soft);color:var(--accent)}
+
+.code-out{
+  width:100%;min-height:300px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface2);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.84rem;line-height:1.55;resize:vertical
+}
+.prose-out{
+  width:100%;min-height:240px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface2);color:var(--ink);font:15px/1.8 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  resize:vertical
+}
+
+.tip{padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.83rem;line-height:1.6}
+footer{text-align:center;margin-top:20px;color:var(--muted);font-size:.8rem}
+
+@media(max-width:780px){
+  .wrap{margin:18px auto 44px}
+  .card{padding:15px}
+  .controls{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .controls{grid-template-columns:1fr}
+}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+<main class="wrap">
+  <nav class="home-navigation" aria-label="サイトナビゲーション">
+    <a class="home-link" href="../">トップに戻る</a>
+  </nav>
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h10M4 12h16M4 17h12"/><path d="M18 4v4M16 6h4"/>
+      </svg>
+    </div>
+    <div>
+      <h1>テキストフェイカー</h1>
+      <p class="sub">テスト用ダミーデータ（JSON / CSV / TSV / SQL）と日本語・Lorem Ipsumダミー文章を生成</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="生成モード">
+      <button class="tab" type="button" role="tab" id="tab-data" aria-selected="true" aria-controls="panel-data" data-mode="data">ダミーデータ（氏名・住所・JSON等）</button>
+      <button class="tab" type="button" role="tab" id="tab-text" aria-selected="false" aria-controls="panel-text" data-mode="text">ダミー文章（日本語 / Lorem Ipsum）</button>
+    </div>
+
+    <!-- Structured Data Mode -->
+    <div id="panel-data" class="panel" role="tabpanel" aria-labelledby="tab-data">
+      <div class="controls">
+        <div class="field">
+          <label for="dataLocale">言語 / ロケール</label>
+          <select id="dataLocale">
+            <option value="ja" selected>日本語（日本形式）</option>
+            <option value="en">英語（US形式）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dataCount">件数（1〜500）</label>
+          <input id="dataCount" type="number" min="1" max="500" value="10">
+          <div class="chips">
+            <button type="button" class="chip" data-dcount="1">1</button>
+            <button type="button" class="chip" data-dcount="5">5</button>
+            <button type="button" class="chip active" data-dcount="10">10</button>
+            <button type="button" class="chip" data-dcount="30">30</button>
+            <button type="button" class="chip" data-dcount="100">100</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dataFormat">表示・出力形式</label>
+          <select id="dataFormat">
+            <option value="table" selected>テーブル（セルクリックでコピー）</option>
+            <option value="json">JSON</option>
+            <option value="csv">CSV</option>
+            <option value="tsv">TSV（スプレッドシート貼付用）</option>
+            <option value="sql">SQL INSERT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dataSeed">シード値（任意・再現用）</label>
+          <input id="dataSeed" class="mono" type="text" placeholder="空欄でランダム" spellcheck="false">
+        </div>
+      </div>
+
+      <div id="sqlTableRow" class="field" hidden style="max-width:260px;margin-bottom:12px">
+        <label for="sqlTableName">SQL テーブル名</label>
+        <input id="sqlTableName" class="mono" type="text" value="users" spellcheck="false">
+      </div>
+
+      <div class="field-picker-head">
+        <span>含める項目</span>
+        <div class="chips" style="margin:0">
+          <button type="button" class="chip" id="fieldsAllBtn">すべて選択</button>
+          <button type="button" class="chip" id="fieldsDefaultBtn">基本項目のみ</button>
+        </div>
+      </div>
+      <div id="fieldChecks" class="checks"></div>
+
+      <div class="actions">
+        <button id="regenDataBtn" class="btn btn-primary" type="button">再生成</button>
+        <button id="copyDataBtn" class="btn" type="button">コピー</button>
+        <button id="dlDataBtn" class="btn" type="button">ファイル保存</button>
+      </div>
+
+      <p id="dataStatus" class="status" role="status" aria-live="polite"></p>
+      <div class="meta-bar">
+        <span id="dataMeta"></span>
+        <span id="tableHint">各セルをクリックするとその値をコピーできます</span>
+      </div>
+
+      <div id="tableWrap" class="table-wrap"></div>
+      <textarea id="codeOut" class="code-out" readonly spellcheck="false" hidden aria-label="生成データ出力"></textarea>
+    </div>
+
+    <!-- Dummy Prose Mode -->
+    <div id="panel-text" class="panel" role="tabpanel" aria-labelledby="tab-text" hidden>
+      <div class="controls" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="field">
+          <label for="textLang">文章タイプ</label>
+          <select id="textLang">
+            <option value="ja" selected>日本語ダミーテキスト</option>
+            <option value="lorem">Lorem Ipsum（ラテン語）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="textUnit">指定単位</label>
+          <select id="textUnit">
+            <option value="paragraphs" selected>段落数</option>
+            <option value="sentences">文の数</option>
+            <option value="chars">文字数ぴったり</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="textAmount">長さ / 数量</label>
+          <input id="textAmount" type="number" min="1" max="20000" value="3">
+          <div id="textPresets" class="chips"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="regenTextBtn" class="btn btn-primary" type="button">再生成</button>
+        <button id="copyTextBtn" class="btn" type="button">文章をコピー</button>
+        <button id="dlTextBtn" class="btn" type="button">.txtで保存</button>
+      </div>
+
+      <p id="textStatus" class="status" role="status" aria-live="polite"></p>
+      <div class="meta-bar">
+        <span id="textMeta"></span>
+      </div>
+      <textarea id="proseOut" class="prose-out" readonly spellcheck="false" aria-label="生成されたダミー文章"></textarea>
+    </div>
+  </section>
+
+  <div class="tip">
+    🔒 すべてのダミーデータはブラウザ内で生成されます。メールアドレスは RFC 2606 の安全な予約ドメイン（<code>example.com</code> 等）、電話番号は架空の番号帯（<code>090-0000-xxxx</code> / <code>555-01xx</code>）のみを使用しているため、誤送信・誤発信の心配なくテストに使えます。
+  </div>
+
+  <footer>テキストフェイカー · My Tools</footer>
+</main>
+
+<script src="./faker.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const Faker = window.TextFaker;
+
+  let currentRecords = [];
+  let currentText = '';
+
+  function showStatus(elId, msg) {
+    const el = $(elId);
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.textContent = ''; }, 2600);
+  }
+
+  async function copyStr(text, statusElId, msg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showStatus(statusElId, msg);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showStatus(statusElId, msg);
+    }
+  }
+
+  function downloadText(content, filename, mime, addBom) {
+    const parts = addBom ? ['\uFEFF', content] : [content];
+    const blob = new Blob(parts, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Tabs
+  const tabs = [...document.querySelectorAll('.tab')];
+  const panels = { data: $('panel-data'), text: $('panel-text') };
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => {
+      const m = t.dataset.mode;
+      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== m; });
+    });
+  });
+
+  // Field checkboxes
+  function buildFieldChecks() {
+    const wrap = $('fieldChecks');
+    const frag = document.createDocumentFragment();
+    for (const def of Faker.FIELD_DEFS) {
+      const label = document.createElement('label');
+      label.className = 'check-pill';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = def.key;
+      cb.checked = def.defaultOn;
+      cb.addEventListener('change', generateData);
+      const span = document.createElement('span');
+      span.textContent = def.labelJa;
+      label.append(cb, span);
+      frag.appendChild(label);
+    }
+    wrap.replaceChildren(frag);
+  }
+
+  function getSelectedFields() {
+    const checked = [...$('fieldChecks').querySelectorAll('input:checked')].map((el) => el.value);
+    if (checked.length === 0) {
+      const first = $('fieldChecks').querySelector('input');
+      if (first) {
+        first.checked = true;
+        return [first.value];
+      }
+    }
+    return checked;
+  }
+
+  function fieldLabel(key) {
+    const def = Faker.FIELD_DEFS.find((d) => d.key === key);
+    return def ? def.labelJa : key;
+  }
+
+  function renderDataOutput() {
+    const fmt = $('dataFormat').value;
+    $('sqlTableRow').hidden = fmt !== 'sql';
+    const isTable = fmt === 'table';
+    $('tableWrap').hidden = !isTable;
+    $('tableHint').hidden = !isTable;
+    $('codeOut').hidden = isTable;
+
+    const keys = currentRecords.length ? Object.keys(currentRecords[0]) : [];
+    $('dataMeta').textContent = `${currentRecords.length}件 × ${keys.length}項目`;
+
+    if (isTable) {
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      const thIdx = document.createElement('th');
+      thIdx.textContent = '#';
+      htr.appendChild(thIdx);
+      for (const k of keys) {
+        const th = document.createElement('th');
+        th.textContent = fieldLabel(k);
+        htr.appendChild(th);
+      }
+      thead.appendChild(htr);
+
+      const tbody = document.createElement('tbody');
+      currentRecords.forEach((rec, idx) => {
+        const tr = document.createElement('tr');
+        const tdIdx = document.createElement('td');
+        tdIdx.textContent = String(idx + 1);
+        tdIdx.style.color = 'var(--muted)';
+        tr.appendChild(tdIdx);
+        for (const k of keys) {
+          const td = document.createElement('td');
+          const val = String(rec[k] ?? '');
+          td.textContent = val;
+          td.title = 'クリックでコピー';
+          td.addEventListener('click', () => copyStr(val, 'dataStatus', `コピーしました: ${val}`));
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      });
+      table.append(thead, tbody);
+      $('tableWrap').replaceChildren(table);
+    } else {
+      $('codeOut').value = Faker.formatRecords(currentRecords, fmt, $('sqlTableName').value);
+    }
+  }
+
+  function generateData() {
+    let count = parseInt($('dataCount').value, 10);
+    if (!Number.isFinite(count) || count < 1) count = 1;
+    if (count > 500) count = 500;
+    $('dataCount').value = String(count);
+
+    document.querySelectorAll('[data-dcount]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.dcount) === count);
+    });
+
+    currentRecords = Faker.generateRecords({
+      locale: $('dataLocale').value,
+      count,
+      seed: $('dataSeed').value,
+      fields: getSelectedFields(),
+    });
+    renderDataOutput();
+  }
+
+  $('regenDataBtn').addEventListener('click', () => {
+    generateData();
+    showStatus('dataStatus', `${currentRecords.length}件のダミーデータを生成しました。`);
+  });
+  $('dataLocale').addEventListener('change', generateData);
+  $('dataCount').addEventListener('change', generateData);
+  $('dataSeed').addEventListener('input', generateData);
+  $('dataFormat').addEventListener('change', renderDataOutput);
+  $('sqlTableName').addEventListener('input', renderDataOutput);
+
+  document.querySelectorAll('[data-dcount]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('dataCount').value = btn.dataset.dcount;
+      generateData();
+    });
+  });
+
+  $('fieldsAllBtn').addEventListener('click', () => {
+    $('fieldChecks').querySelectorAll('input').forEach((el) => { el.checked = true; });
+    generateData();
+  });
+  $('fieldsDefaultBtn').addEventListener('click', () => {
+    $('fieldChecks').querySelectorAll('input').forEach((el) => {
+      const def = Faker.FIELD_DEFS.find((d) => d.key === el.value);
+      el.checked = !!(def && def.defaultOn);
+    });
+    generateData();
+  });
+
+  $('copyDataBtn').addEventListener('click', () => {
+    const fmt = $('dataFormat').value;
+    const exportFmt = fmt === 'table' ? 'tsv' : fmt;
+    const text = Faker.formatRecords(currentRecords, exportFmt, $('sqlTableName').value);
+    const label = fmt === 'table' ? 'TSV（表貼り付け用）' : fmt.toUpperCase();
+    copyStr(text, 'dataStatus', `${label} 形式でコピーしました。`);
+  });
+
+  $('dlDataBtn').addEventListener('click', () => {
+    const fmt = $('dataFormat').value;
+    const exportFmt = fmt === 'table' ? 'csv' : fmt;
+    const content = Faker.formatRecords(currentRecords, exportFmt, $('sqlTableName').value) + '\n';
+    const mimeMap = {
+      json: 'application/json;charset=utf-8',
+      csv: 'text/csv;charset=utf-8',
+      tsv: 'text/tab-separated-values;charset=utf-8',
+      sql: 'text/sql;charset=utf-8',
+    };
+    downloadText(content, `faker-data.${exportFmt}`, mimeMap[exportFmt], exportFmt === 'csv');
+    showStatus('dataStatus', `faker-data.${exportFmt} を保存しました。`);
+  });
+
+  // Prose mode
+  const UNIT_PRESETS = {
+    paragraphs: [1, 3, 5, 10],
+    sentences: [1, 5, 10, 20],
+    chars: [50, 100, 200, 500, 1000],
+  };
+
+  function renderTextPresets() {
+    const unit = $('textUnit').value;
+    const list = UNIT_PRESETS[unit] || [3];
+    const currentVal = Number($('textAmount').value);
+    const wrap = $('textPresets');
+    const frag = document.createDocumentFragment();
+    for (const v of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (v === currentVal ? ' active' : '');
+      btn.textContent = String(v);
+      btn.addEventListener('click', () => {
+        $('textAmount').value = String(v);
+        generateProse();
+      });
+      frag.appendChild(btn);
+    }
+    wrap.replaceChildren(frag);
+  }
+
+  function generateProse() {
+    const unit = $('textUnit').value;
+    const maxMap = { paragraphs: 50, sentences: 200, chars: 20000 };
+    let amount = parseInt($('textAmount').value, 10);
+    if (!Number.isFinite(amount) || amount < 1) amount = 1;
+    if (amount > maxMap[unit]) amount = maxMap[unit];
+    $('textAmount').value = String(amount);
+
+    currentText = Faker.generateText({
+      lang: $('textLang').value,
+      unit,
+      amount,
+    });
+    $('proseOut').value = currentText;
+    const bytes = new TextEncoder().encode(currentText).length;
+    const paras = currentText.split(/\n\n+/).filter(Boolean).length;
+    $('textMeta').textContent = `${currentText.length}文字 · ${bytes} bytes · ${paras}段落`;
+    renderTextPresets();
+  }
+
+  $('textLang').addEventListener('change', generateProse);
+  $('textUnit').addEventListener('change', () => {
+    const defaults = { paragraphs: 3, sentences: 5, chars: 200 };
+    $('textAmount').value = String(defaults[$('textUnit').value] || 3);
+    generateProse();
+  });
+  $('textAmount').addEventListener('input', generateProse);
+  $('regenTextBtn').addEventListener('click', () => {
+    generateProse();
+    showStatus('textStatus', 'ダミー文章を再生成しました。');
+  });
+  $('copyTextBtn').addEventListener('click', () => {
+    copyStr(currentText, 'textStatus', `ダミー文章（${currentText.length}文字）をコピーしました。`);
+  });
+  $('dlTextBtn').addEventListener('click', () => {
+    downloadText(currentText + '\n', `dummy-text-${$('textLang').value}.txt`, 'text/plain;charset=utf-8', false);
+    showStatus('textStatus', 'テキストファイルを保存しました。');
+  });
+
+  // Init
+  buildFieldChecks();
+  generateData();
+  generateProse();
+})();
+</script>
+</body>
+</html>

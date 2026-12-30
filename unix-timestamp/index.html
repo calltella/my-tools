@@ -9,8 +9,8 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 :root{
-  color-scheme:light dark;
-  --bg:#f2f6fa;
+  color-scheme:light;
+  --bg:#ffffff;
   --surface:#ffffff;
   --surface2:#f6f9fc;
   --ink:#122536;
@@ -22,22 +22,6 @@
   --ok:#0f766e;
   --err:#c81e1e;
   --shadow:0 8px 26px rgba(10,56,92,.06);
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#0e1720;
-    --surface:#17232f;
-    --surface2:#121c26;
-    --ink:#eaf3fa;
-    --muted:#9ab3c7;
-    --line:#2b4054;
-    --accent:#38bdf8;
-    --accent-hover:#0ea5e9;
-    --accent-soft:#12334a;
-    --ok:#5eead4;
-    --err:#fca5a5;
-    --shadow:0 8px 26px rgba(0,0,0,.3);
-  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
@@ -88,7 +72,6 @@ input[type="text"],input[type="number"],select{
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
-@media(prefers-color-scheme:dark){.btn-primary,.btn-primary:hover{color:#082032}}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--accent-soft);color:var(--accent)}
@@ -125,7 +108,7 @@ footer{text-align:center;margin-top:20px;color:var(--muted);font-size:.8rem}
 <body>
 <main class="wrap">
   <nav class="home-navigation" aria-label="サイトナビゲーション">
-    <a class="home-link" href="../"><span aria-hidden="true">←</span>トップに戻る</a>
+    <a class="home-link" href="../">トップに戻る</a>
   </nav>
 
   <header>

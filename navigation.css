@@ -1,17 +1,14 @@
 .home-navigation {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
 }
 
 .home-navigation .home-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 6px;
   box-sizing: border-box;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid currentColor;
-  border-radius: 10px;
+  padding: 4px 0;
+  border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -23,16 +20,19 @@
 }
 
 .home-navigation .home-link:hover {
-  background: var(--accent-soft, var(--surface2, rgba(127, 127, 127, .12)));
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .home-navigation .home-link:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 2px solid currentColor;
   outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .toolbar-inner > .home-navigation {
   display: flex;
   align-items: center;
   margin: 0;
+  padding-right: 4px;
 }

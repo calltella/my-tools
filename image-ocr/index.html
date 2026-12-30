@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="画像やスクリーンショットから日本語・英語のテキストをブラウザ内で文字起こし（OCR）できる無料ツール。画像は外部サーバーへ送信されません。">
+<title>画像OCR（文字起こし） | My Tools</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff;
+  --surface:#ffffff;
+  --surface2:#f8fafb;
+  --ink:#1e293b;
+  --muted:#5b6b7a;
+  --line:#dce5e8;
+  --accent:#0f766e;
+  --accent-hover:#0d5f59;
+  --accent-soft:#e6f6f3;
+  --err:#c81e1e;
+  --err-soft:#fdecec;
+  --shadow:0 4px 18px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.wrap{width:min(100% - 32px,1020px);margin:24px auto 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#0f766e;color:#fff}
+h1{font-size:clamp(1.35rem,3.6vw,1.8rem);line-height:1.25;margin:0 0 3px}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+h2{font-size:1rem;margin:0}
+
+.drop{
+  border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;
+  cursor:pointer;transition:.15s;background:var(--surface2)
+}
+.drop:hover,.drop.drag,.drop:focus-visible{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.drop strong{display:block;font-size:1rem;margin-bottom:4px}
+.drop p{margin:0 0 14px;color:var(--muted);font-size:.84rem;line-height:1.6}
+input[type=file]{display:none}
+
+.preview-box{
+  margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);
+  padding:10px;text-align:center
+}
+.preview-box img{display:block;max-width:100%;max-height:320px;margin:0 auto;border-radius:8px;object-fit:contain}
+.preview-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.img-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:5px}
+select{
+  width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);color:var(--ink);font:inherit
+}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.btn{
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;
+  min-height:42px;padding:8px 16px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;transition:.14s
+}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+.btn-danger{color:var(--err)}
+.chip{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;
+  padding:4px 10px;min-height:32px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer
+}
+.chip:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.progress-wrap{margin-top:14px}
+.progress-bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--accent);transition:width .18s ease}
+.status{margin:8px 0 0;min-height:1.4em;font-size:.84rem;color:var(--muted)}
+.status.ok{color:var(--accent);font-weight:600}
+.status.err{color:var(--err);font-weight:600}
+
+.toggles{display:flex;flex-wrap:wrap;gap:12px 16px;margin-bottom:10px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;cursor:pointer;user-select:none}
+.check input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+
+textarea{
+  width:100%;min-height:300px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface2);color:var(--ink);font:14.5px/1.75 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  resize:vertical
+}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+
+.tip{
+  margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--accent-soft);
+  font-size:.82rem;line-height:1.65;color:var(--ink)
+}
+body.file-dragging::after{
+  content:"ここに画像をドロップして文字起こし";
+  position:fixed;inset:14px;z-index:99;border:3px dashed var(--accent);border-radius:20px;
+  background:rgba(15,118,110,.1);display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:900;color:var(--accent);pointer-events:none;backdrop-filter:blur(2px)
+}
+footer{text-align:center;margin-top:22px;color:var(--muted);font-size:.8rem}
+
+@media(max-width:800px){
+  .wrap{margin:16px auto 44px}
+  .layout{grid-template-columns:1fr}
+  .card{padding:15px}
+  textarea{min-height:220px}
+}
+@media(max-width:480px){
+  .controls{grid-template-columns:1fr}
+}
+</style>
+<link rel="stylesheet" href="../navigation.css">
+</head>
+<body>
+<main class="wrap">
+  <nav class="home-navigation" aria-label="サイトナビゲーション">
+    <a class="home-link" href="../">トップに戻る</a>
+  </nav>
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>
+        <path d="M8 9h8M8 13h5M8 17h7"/>
+      </svg>
+    </div>
+    <div>
+      <h1>画像OCR（文字起こし）</h1>
+      <p class="sub">画像やスクリーンショットから日本語・英語の文字をブラウザ内で抽出</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left: Image input & options -->
+    <section class="card" aria-label="画像読み込みと設定">
+      <div class="section-head">
+        <h2>1. 画像を選択</h2>
+      </div>
+
+      <div id="drop" class="drop" role="button" tabindex="0" aria-label="画像ファイルを選択またはドロップ">
+        <strong>ここに画像をドロップ</strong>
+        <p>PNG・JPEG・WebP・BMP などに対応<br>Ctrl + V（Cmd + V）でスクリーンショットを直接貼り付けできます</p>
+        <button id="pickBtn" class="btn btn-primary" type="button">画像を選ぶ</button>
+      </div>
+      <input id="fileInput" type="file" accept="image/*">
+
+      <div id="previewBox" class="preview-box" hidden>
+        <img id="previewImg" alt="読み込んだ画像のプレビュー">
+        <div class="preview-meta">
+          <span id="fileInfo"></span>
+          <span id="rotInfo"></span>
+        </div>
+        <div class="img-tools">
+          <button id="rotLeftBtn" class="chip" type="button">↺ 左90°</button>
+          <button id="rotRightBtn" class="chip" type="button">↻ 右90°</button>
+          <button id="changeBtn" class="chip" type="button">別の画像</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="langSelect">認識言語</label>
+          <select id="langSelect">
+            <option value="jpn+eng" selected>日本語 + 英語（推奨）</option>
+            <option value="jpn">日本語のみ</option>
+            <option value="eng">英語のみ</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prepSelect">画像の前処理</label>
+          <select id="prepSelect">
+            <option value="enhance" selected>くっきり強調（推奨）</option>
+            <option value="none">そのまま（原画）</option>
+            <option value="binary">白黒二値化（書類向け）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="runBtn" class="btn btn-primary" type="button" disabled style="flex:1">文字起こしを実行</button>
+        <button id="cancelBtn" class="btn btn-danger" type="button" hidden>中止</button>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap" hidden>
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">画像を選ぶか貼り付けると文字起こしできます。</p>
+    </section>
+
+    <!-- Right: OCR Output -->
+    <section class="card" aria-label="文字起こし結果">
+      <div class="section-head">
+        <h2>2. 文字起こし結果</h2>
+        <span id="resultBadge" class="badge" hidden></span>
+      </div>
+
+      <div class="toggles">
+        <label class="check">
+          <input id="cleanJaSpaces" type="checkbox" checked>
+          <span>日本語の余分な空白を詰める</span>
+        </label>
+        <label class="check">
+          <input id="compactLines" type="checkbox">
+          <span>空行を詰める</span>
+        </label>
+      </div>
+
+      <textarea id="output" placeholder="ここに認識されたテキストが表示されます（直接編集も可能です）。" spellcheck="false"></textarea>
+
+      <div class="actions">
+        <button id="copyBtn" class="btn btn-primary" type="button" disabled>全文コピー</button>
+        <button id="dlBtn" class="btn" type="button" disabled>.txtで保存</button>
+        <button id="clearOutBtn" class="btn" type="button" disabled>クリア</button>
+      </div>
+      <p id="outMeta" class="status"></p>
+    </section>
+  </div>
+
+  <div class="tip">
+    🔒 画像の解析（OCR）は Tesseract.js（WebAssembly）を使い、すべてお使いのブラウザ内で行います。画像や認識テキストが外部サーバーに送信されることはありません。<br>
+    ※ 初回実行時のみ日本語の学習データ（約10MB前後）をブラウザへ読み込みます。2回目以降はキャッシュが使われます。印刷物やスクリーンショットの活字に適しています。
+  </div>
+
+  <footer>画像OCR（文字起こし） · My Tools</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  let currentImg = null;
+  let currentFileName = '';
+  let previewUrl = null;
+  let rotation = 0;
+  let rawText = '';
+  let running = false;
+  let activeWorker = null;
+  let activeWorkerLang = '';
+
+  const STATUS_JA = {
+    'loading tesseract core': 'OCRエンジンを読み込み中…',
+    'initializing tesseract': 'OCRエンジンを初期化中…',
+    'loading language traineddata': '言語データを読み込み中（初回のみ数秒かかります）…',
+    'initializing api': '認識の準備中…',
+    'recognizing text': '文字を認識中…',
+  };
+
+  function setStatus(msg, kind = '') {
+    const el = $('status');
+    el.textContent = msg;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function setProgress(pct, visible) {
+    $('progressWrap').hidden = !visible;
+    $('progressFill').style.width = `${Math.max(0, Math.min(100, Math.round(pct * 100)))}%`;
+  }
+
+  function formatOcrText(text, cleanJa, compact) {
+    let out = String(text || '').replace(/\r\n?/g, '\n');
+    if (cleanJa) {
+      // Remove extraneous spaces between CJK/Japanese characters while preserving English word spaces
+      const cjk = '[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff01-\uff60]';
+      const reBoth = new RegExp(`(${cjk})[ \\t]+(${cjk})`, 'g');
+      let prev;
+      do {
+        prev = out;
+        out = out.replace(reBoth, '$1$2');
+      } while (out !== prev);
+      out = out.replace(/[ \t]+$/gm, '');
+    }
+    if (compact) {
+      out = out
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join('\n');
+    }
+    return out.trim();
+  }
+
+  function refreshOutputFromRaw() {
+    if (!rawText) return;
+    const formatted = formatOcrText(
+      rawText,
+      $('cleanJaSpaces').checked,
+      $('compactLines').checked
+    );
+    $('output').value = formatted;
+    updateOutMeta();
+  }
+
+  function updateOutMeta() {
+    const val = $('output').value;
+    const hasText = val.length > 0;
+    $('copyBtn').disabled = !hasText;
+    $('dlBtn').disabled = !hasText;
+    $('clearOutBtn').disabled = !hasText;
+    if (!hasText) {
+      $('outMeta').textContent = '';
+      return;
+    }
+    const lines = val.split('\n').length;
+    $('outMeta').textContent = `${val.length}文字 · ${lines}行`;
+    $('outMeta').className = 'status';
+  }
+
+  function renderPreviewCanvas() {
+    if (!currentImg) return null;
+    const origW = currentImg.naturalWidth;
+    const origH = currentImg.naturalHeight;
+    const swapped = rotation === 90 || rotation === 270;
+    const baseW = swapped ? origH : origW;
+    const baseH = swapped ? origW : origH;
+
+    // Scale small images up slightly for better OCR accuracy, cap huge images to keep speed fast
+    const maxDim = Math.max(baseW, baseH);
+    let scale = 1;
+    if (maxDim < 900) {
+      scale = Math.min(2, 1400 / maxDim);
+    } else if (maxDim > 2400) {
+      scale = 2400 / maxDim;
+    }
+
+    const w = Math.max(1, Math.round(baseW * scale));
+    const h = Math.max(1, Math.round(baseH * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    ctx.drawImage(
+      currentImg,
+      -(origW * scale) / 2,
+      -(origH * scale) / 2,
+      origW * scale,
+      origH * scale
+    );
+    ctx.restore();
+
+    const prep = $('prepSelect').value;
+    if (prep === 'enhance' || prep === 'binary') {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      if (prep === 'enhance') {
+        // Grayscale + mild contrast stretch
+        const contrast = 1.35;
+        for (let i = 0; i < d.length; i += 4) {
+          let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          g = (g - 128) * contrast + 128;
+          g = g < 0 ? 0 : g > 255 ? 255 : g;
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+      } else {
+        // Grayscale + Otsu-like adaptive mean threshold
+        let sum = 0;
+        const n = d.length / 4;
+        const gray = new Uint8Array(n);
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+          const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          gray[j] = g;
+          sum += g;
+        }
+        const threshold = Math.max(85, Math.min(200, Math.round((sum / n) * 0.88)));
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+          const v = gray[j] < threshold ? 0 : 255;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    return canvas;
+  }
+
+  function updatePreviewTransform() {
+    const imgEl = $('previewImg');
+    if (!currentImg) return;
+    const canvas = document.createElement('canvas');
+    const origW = currentImg.naturalWidth;
+    const origH = currentImg.naturalHeight;
+    const swapped = rotation === 90 || rotation === 270;
+    const maxPreview = 640;
+    const baseW = swapped ? origH : origW;
+    const baseH = swapped ? origW : origH;
+    const scale = Math.min(1, maxPreview / Math.max(baseW, baseH));
+    canvas.width = Math.max(1, Math.round(baseW * scale));
+    canvas.height = Math.max(1, Math.round(baseH * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    ctx.drawImage(
+      currentImg,
+      -(origW * scale) / 2,
+      -(origH * scale) / 2,
+      origW * scale,
+      origH * scale
+    );
+    imgEl.src = canvas.toDataURL('image/png');
+    $('fileInfo').textContent = `${currentFileName} (${baseW} × ${baseH} px)`;
+    $('rotInfo').textContent = rotation ? `回転: ${rotation}°` : '';
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) {
+      setStatus('画像ファイルを選択してください。', 'err');
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      currentImg = img;
+      currentFileName = file.name || '貼り付けた画像';
+      rotation = 0;
+      $('previewBox').hidden = false;
+      $('runBtn').disabled = running;
+      updatePreviewTransform();
+      setStatus('画像を読み込みました。「文字起こしを実行」を押してください。');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      setStatus('この画像は読み込めませんでした。別の形式でお試しください。', 'err');
+    };
+    img.src = previewUrl;
+  }
+
+  async function terminateWorker() {
+    if (activeWorker) {
+      const w = activeWorker;
+      activeWorker = null;
+      activeWorkerLang = '';
+      try { await w.terminate(); } catch {}
+    }
+  }
+
+  async function runOcr() {
+    if (!currentImg || running) return;
+    if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
+      setStatus('OCRライブラリを読み込めませんでした。ネットワーク接続を確認してページを再読み込みしてください。', 'err');
+      return;
+    }
+
+    running = true;
+    $('runBtn').disabled = true;
+    $('cancelBtn').hidden = false;
+    $('langSelect').disabled = true;
+    $('prepSelect').disabled = true;
+    $('rotLeftBtn').disabled = true;
+    $('rotRightBtn').disabled = true;
+    $('resultBadge').hidden = true;
+    setProgress(0.05, true);
+    setStatus('OCRエンジンを準備しています…');
+
+    const lang = $('langSelect').value;
+    const t0 = performance.now();
+
+    try {
+      const canvas = renderPreviewCanvas();
+      if (!activeWorker || activeWorkerLang !== lang) {
+        await terminateWorker();
+        const langs = lang.split('+');
+        activeWorker = await window.Tesseract.createWorker(langs, 1, {
+          logger: (m) => {
+            if (!running) return;
+            const label = STATUS_JA[m.status] || m.status || '処理中…';
+            const p = typeof m.progress === 'number' ? m.progress : 0;
+            setProgress(p, true);
+            setStatus(p > 0 ? `${label} (${Math.round(p * 100)}%)` : label);
+          },
+        });
+        activeWorkerLang = lang;
+      }
+
+      if (!running) return;
+      const { data } = await activeWorker.recognize(canvas);
+      if (!running) return;
+
+      rawText = data.text || '';
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      const conf = typeof data.confidence === 'number' ? Math.round(data.confidence) : null;
+
+      if (!rawText.trim()) {
+        $('output').value = '';
+        updateOutMeta();
+        setStatus('文字が検出できませんでした。画像の向き（回転）や「画像の前処理」を変更してお試しください。', 'err');
+      } else {
+        refreshOutputFromRaw();
+        $('resultBadge').hidden = false;
+        $('resultBadge').textContent = conf !== null ? `認識精度目安 ${conf}% · ${sec}秒` : `${sec}秒`;
+        setStatus(`文字起こしが完了しました（${sec}秒）。`, 'ok');
+      }
+      setProgress(1, false);
+    } catch (err) {
+      if (running) {
+        await terminateWorker();
+        setProgress(0, false);
+        setStatus(`文字起こしに失敗しました: ${err && err.message ? err.message : err}`, 'err');
+      }
+    } finally {
+      running = false;
+      $('runBtn').disabled = !currentImg;
+      $('cancelBtn').hidden = true;
+      $('langSelect').disabled = false;
+      $('prepSelect').disabled = false;
+      $('rotLeftBtn').disabled = false;
+      $('rotRightBtn').disabled = false;
+    }
+  }
+
+  // Pick / drop / paste
+  const fileInput = $('fileInput');
+  const openPicker = () => fileInput.click();
+  $('pickBtn').addEventListener('click', (e) => { e.stopPropagation(); openPicker(); });
+  $('changeBtn').addEventListener('click', openPicker);
+  $('drop').addEventListener('click', openPicker);
+  $('drop').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); }
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) {
+      loadImageFile(fileInput.files[0]);
+      fileInput.value = '';
+    }
+  });
+
+  let dragDepth = 0;
+  function isFileDrag(e) {
+    return e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  }
+  document.addEventListener('dragenter', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add('file-dragging');
+    $('drop').classList.add('drag');
+  });
+  document.addEventListener('dragover', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (!isFileDrag(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      document.body.classList.remove('file-dragging');
+      $('drop').classList.remove('drag');
+    }
+  });
+  document.addEventListener('drop', (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('file-dragging');
+    $('drop').classList.remove('drag');
+    const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith('image/'));
+    if (f) loadImageFile(f);
+  });
+
+  document.addEventListener('paste', (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'));
+    if (item) {
+      e.preventDefault();
+      loadImageFile(item.getAsFile());
+    }
+  });
+
+  // Rotation
+  $('rotLeftBtn').addEventListener('click', () => {
+    if (!currentImg || running) return;
+    rotation = (rotation + 270) % 360;
+    updatePreviewTransform();
+  });
+  $('rotRightBtn').addEventListener('click', () => {
+    if (!currentImg || running) return;
+    rotation = (rotation + 90) % 360;
+    updatePreviewTransform();
+  });
+
+  // Run & cancel
+  $('runBtn').addEventListener('click', runOcr);
+  $('cancelBtn').addEventListener('click', async () => {
+    running = false;
+    await terminateWorker();
+    setProgress(0, false);
+    setStatus('文字起こしを中止しました。');
+    $('runBtn').disabled = !currentImg;
+    $('cancelBtn').hidden = true;
+    $('langSelect').disabled = false;
+    $('prepSelect').disabled = false;
+    $('rotLeftBtn').disabled = false;
+    $('rotRightBtn').disabled = false;
+  });
+
+  // Output formatting & actions
+  $('cleanJaSpaces').addEventListener('change', refreshOutputFromRaw);
+  $('compactLines').addEventListener('change', refreshOutputFromRaw);
+  $('output').addEventListener('input', updateOutMeta);
+
+  $('copyBtn').addEventListener('click', async () => {
+    const text = $('output').value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('文字起こし結果をコピーしました。', 'ok');
+    } catch {
+      $('output').focus();
+      $('output').select();
+      document.execCommand('copy');
+      setStatus('文字起こし結果をコピーしました。', 'ok');
+    }
+  });
+
+  $('dlBtn').addEventListener('click', () => {
+    const text = $('output').value;
+    if (!text) return;
+    const base = (currentFileName || 'ocr').replace(/\.[^.]+$/, '') || 'ocr';
+    const blob = new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${base}-ocr.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`${base}-ocr.txt を保存しました。`, 'ok');
+  });
+
+  $('clearOutBtn').addEventListener('click', () => {
+    rawText = '';
+    $('output').value = '';
+    $('resultBadge').hidden = true;
+    updateOutMeta();
+    setStatus('結果をクリアしました。');
+  });
+
+  window.addEventListener('beforeunload', () => {
+    terminateWorker();
+  });
+})();
+</script>
+</body>
+</html>
